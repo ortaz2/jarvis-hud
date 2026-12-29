@@ -4253,34 +4253,44 @@
         leerEnVoz(confirmarStark(), { autor: "HUD", clase: "jarvis" });
         return;
       }
-      if (/\b(siguiente\s+(cancion|pista|tema)|salta(r)?\s+cancion|pasa\s+de\s+cancion)\b/.test(q)) {
+      if (/^(?:siguiente|pasa|salta|skip)$|\b(siguiente\s+(cancion|pista|tema)|salta(r)?\s+(la\s+)?cancion|pasa(r)?\s+(de\s+)?cancion|otra\s+cancion)\b/.test(q)) {
         handledLog();
         await spotifyApi("me/player/next", "POST");
         leerEnVoz(confirmarStark(), { autor: "SPOTIFY", clase: "jarvis" });
         setTimeout(fetchSpotifyNowPlaying, 700);
         return;
       }
-      if (/\b(cancion\s+anterior|pista\s+anterior|vuelve\s+a\s+la\s+anterior)\b/.test(q)) {
+      if (/^(?:anterior|atras)$|\b(cancion\s+anterior|pista\s+anterior|vuelve\s+a\s+la\s+anterior)\b/.test(q)) {
         handledLog();
         await spotifyApi("me/player/previous", "POST");
         leerEnVoz(confirmarStark(), { autor: "SPOTIFY", clase: "jarvis" });
         setTimeout(fetchSpotifyNowPlaying, 700);
         return;
       }
-      if (/\b(pausa(\s+la\s+musica|\s+spotify)?|deten\s+la\s+musica|para\s+la\s+musica)\b/.test(q)) {
+      if (/^(?:pausa|stop)$|\b(pausa(\s+la\s+musica|\s+spotify|\s+la\s+cancion)?|deten(\s+la\s+musica|\s+spotify)?|para(\s+la\s+musica|\s+spotify|\s+la\s+cancion))\b/.test(q)) {
         handledLog();
         await spotifyApi("me/player/pause", "PUT");
         leerEnVoz("Música en pausa, señor.", { autor: "SPOTIFY", clase: "jarvis" });
         setTimeout(fetchSpotifyNowPlaying, 700);
         return;
       }
-      const matchPlay = q.match(/\b(?:pon|reproduce|escuchar)\s+(.+?)\s+en\s+spotify\b/);
-      if (matchPlay) {
+      const matchPlayExplicit = q.match(/\b(?:pon(?:me)?|reproduce|escuchar|quiero\s+escuchar|toca)\s+(?:la\s+cancion\s+)?(.+?)\s+en\s+spotify\b/);
+      if (matchPlayExplicit) {
         handledLog();
-        await playSpotifyQuery(matchPlay[1]);
+        await playSpotifyQuery(matchPlayExplicit[1].trim());
         return;
       }
-      if (/\b(pon\s+(la\s+)?musica|reanuda(\s+la\s+musica|\s+spotify)?|play\s+spotify|conecta\s+spotify)\b/.test(q)) {
+      const matchPlayNatural = q.match(/^(?:(?:oye\s+)?jarvis[,\s]+)?(?:pon(?:me)?|reproduce|quiero\s+escuchar)\s+(?:la\s+cancion\s+|el\s+tema\s+|musica\s+de\s+)?(.+)$/);
+      if (matchPlayNatural) {
+        const target = matchPlayNatural[1].replace(/\s+en\s+spotify\s*$/, "").trim();
+        const isInternalCmd = /^(?:un\s+|una\s+|el\s+|la\s+)?(?:cronometro|temporizador|timer|alarma|recordatorio|pomodoro|cuenta\s+atras|descanso|todo\s+en|modo\s+|protocolo\s+|pantalla\s+|radar|plasma|barras|manos\s+libres|oye\s+jarvis|doble\s+palmada|sonidos|la\s+musica|musica)\b/.test(target);
+        if (target && !isInternalCmd && target.length >= 2) {
+          handledLog();
+          await playSpotifyQuery(target);
+          return;
+        }
+      }
+      if (/\b(pon(?:me)?\s+(la\s+)?musica|reanuda(\s+la\s+musica|\s+spotify)?|play(\s+spotify|\s+musica)?|conecta\s+spotify)\b/.test(q)) {
         handledLog();
         if (/conecta\s+spotify/.test(q)) {
           openSpotifyModal();
