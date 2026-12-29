@@ -1,0 +1,25 @@
+{
+  "name": "J.A.R.V.I.S · MK VII HUD",
+  "short_name": "J.A.R.V.I.S",
+  "description": "Asistente personal por voz estilo Iron Man con reactor Arc, cronómetro, Pomodoro, notas, clima, Gmail y Spotify.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#02060e",
+  "theme_color": "#061326",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%2302060e'/%3E%3Ccircle cx='96' cy='96' r='74' fill='%23041022' stroke='%2338bdf8' stroke-width='7'/%3E%3Ccircle cx='96' cy='96' r='48' fill='none' stroke='%237dd3fc' stroke-width='10' stroke-dasharray='18 9'/%3E%3Ccircle cx='96' cy='96' r='26' fill='%23bae6fd'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%2302060e'/%3E%3Ccircle cx='256' cy='256' r='198' fill='%23041022' stroke='%2338bdf8' stroke-width='18'/%3E%3Ccircle cx='256' cy='256' r='128' fill='none' stroke='%237dd3fc' stroke-width='26' stroke-dasharray='46 22'/%3E%3Ccircle cx='256' cy='256' r='68' fill='%23bae6fd'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

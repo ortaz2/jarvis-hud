@@ -6,6 +6,9 @@
 <title>J.A.R.V.I.S · MK VII HUD</title>
 <meta name="description" content="Asistente personal por voz estilo Iron Man con reactor Arc interactivo, visualizador de audio, wake word Oye Jarvis, modo manos libres, clima, recordatorios, Gmail y WhatsApp.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23041022' stroke='%2338bdf8' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%237dd3fc' stroke-width='4' stroke-dasharray='8 4'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23bae6fd'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#061326">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1248,6 +1251,129 @@
     border-color: var(--emerald);
     background: rgba(52, 211, 153, 0.2);
   }
+
+  /* ===================== MK VIII STARK LAB STYLES ===================== */
+  .chrono-hud {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(var(--accent-rgb), 0.38);
+    background: rgba(4, 16, 32, 0.78);
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.16);
+    min-width: min(380px, 92vw);
+  }
+  .chrono-hud.is-open { display: flex; }
+  .chrono-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .chrono-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--cyan-hi);
+    text-transform: uppercase;
+  }
+  .chrono-time {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    color: var(--ice);
+    font-variant-numeric: tabular-nums;
+  }
+  .chrono-laps {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    max-width: 190px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chrono-btns {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .chrono-btns button {
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
+    background: rgba(var(--accent-rgb), 0.1);
+    color: var(--ice);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .chrono-btns button:hover {
+    background: rgba(var(--accent-rgb), 0.24);
+    border-color: var(--accent);
+  }
+
+  .notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 118px;
+    overflow-y: auto;
+    margin-bottom: 6px;
+  }
+  .note-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(4, 14, 28, 0.55);
+    font-size: 12px;
+    color: var(--ice);
+  }
+  .note-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note-del {
+    border: 0;
+    background: transparent;
+    color: var(--rose);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  .voice-tune {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .voice-tune label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .voice-tune input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .routine-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
 </style>
 </head>
 <body data-mode="standby">
@@ -1361,6 +1487,24 @@
               <button type="button" id="spNext" title="Siguiente">⏭</button>
             </div>
           </div>
+          <div class="routine-row" role="group" aria-label="Rutinas rápidas">
+            <button type="button" class="proto-btn" id="btnRoutineStudy" title="Pomodoro 25 min + Radar">Estudio</button>
+            <button type="button" class="proto-btn" id="btnRoutineNight" title="Modo Sigilo tenue">Noche</button>
+            <button type="button" class="proto-btn" id="btnRoutineGym" title="Alerta Roja + Plasma + Spotify">Gimnasio</button>
+          </div>
+          <div class="routine-row" role="group" aria-label="Utilidades de tiempo">
+            <button type="button" class="proto-btn" id="btnOpenChrono">Cronómetro</button>
+            <button type="button" class="proto-btn" id="btnStartPomo">Pomodoro</button>
+            <button type="button" class="proto-btn" id="btnInstallPwa" style="display:none;border-color:var(--emerald);color:var(--emerald);">Instalar</button>
+          </div>
+          <div class="voice-tune">
+            <label>Velocidad voz <span id="voiceRateVal">1.03</span>
+              <input type="range" id="voiceRate" min="0.7" max="1.45" step="0.02" value="1.03">
+            </label>
+            <label>Tono voz <span id="voicePitchVal">0.85</span>
+              <input type="range" id="voicePitch" min="0.5" max="1.3" step="0.05" value="0.85">
+            </label>
+          </div>
 
           <div class="divider"></div>
 
@@ -1376,8 +1520,22 @@
             <button type="submit" class="cmd-send">+</button>
           </form>
 
+          <div class="divider"></div>
+
+          <div class="section-label">
+            <span>Notas rápidas</span>
+            <button type="button" class="hud-btn small" id="btnClearNotes">Vaciar</button>
+          </div>
+          <div class="notes-list" id="notesList">
+            <div class="reminder-empty">Sin notas guardadas.</div>
+          </div>
+          <form class="quick-reminder" id="formNote">
+            <input type="text" id="inputNote" placeholder="Ej: Comprar cable HDMI..." autocomplete="off">
+            <button type="submit" class="cmd-send">+</button>
+          </form>
+
           <div class="hint-box">
-            <strong>Atajo:</strong> Barra espaciadora para hablar · Di <strong>"Oye Jarvis"</strong> si activas escucha · Comandos locales (hora, clima, recordatorios, abrir, Gmail, WhatsApp) funcionan sin login de Puter.
+            <strong>Atajo:</strong> Barra espaciadora para hablar · Di <strong>"Oye Jarvis"</strong> · Nuevos comandos: <em>cronómetro, pomodoro, modo estudio/noche/gimnasio, modo radar, cuánto es 15% de 240, apunta nota, ¿dónde estoy?</em>.
           </div>
         </div>
       </section>
@@ -1432,6 +1590,19 @@
           <button type="button" class="chip-action toggle-panel" id="btnToggleLeft" aria-pressed="true" title="Mostrar u ocultar panel de Sistemas">Sistemas</button>
           <button type="button" class="chip-action toggle-panel" id="btnToggleRight" aria-pressed="true" title="Mostrar u ocultar panel de Registro">Registro</button>
           <button type="button" class="chip-action toggle-panel" id="btnFocusMode" aria-pressed="false" title="Ocultar o mostrar ambos paneles">Solo reactor</button>
+        </div>
+        <div class="chrono-hud" id="chronoHud" aria-live="polite">
+          <div class="chrono-main">
+            <span class="chrono-tag" id="chronoTag">CRONÓMETRO</span>
+            <span class="chrono-time" id="chronoTime">00:00.0</span>
+            <span class="chrono-laps" id="chronoLaps">Listo para iniciar</span>
+          </div>
+          <div class="chrono-btns">
+            <button type="button" id="chronoToggleBtn">Iniciar</button>
+            <button type="button" id="chronoLapBtn">Vuelta</button>
+            <button type="button" id="chronoResetBtn">Reset</button>
+            <button type="button" id="chronoCloseBtn">✕</button>
+          </div>
         </div>
         <div class="telemetry-strip" id="telemetryStrip" aria-label="Telemetría real del dispositivo">
           <span>BAT: <strong id="telBat">--</strong></span>
@@ -1828,8 +1999,10 @@
     voz.lang = "es-ES";
     const seleccionada = obtenerVozEspanola();
     if (seleccionada) voz.voice = seleccionada;
-    voz.pitch = seleccionada ? 0.85 : 0.65;
-    voz.rate = 1.03;
+    const savedPitch = parseFloat(localStorage.getItem("jarvisVoicePitch") || "");
+    const savedRate = parseFloat(localStorage.getItem("jarvisVoiceRate") || "");
+    voz.pitch = Number.isFinite(savedPitch) ? savedPitch : (seleccionada ? 0.85 : 0.65);
+    voz.rate = Number.isFinite(savedRate) ? savedRate : 1.03;
     voz.onend = () => alTerminarDeHablar(miToken, permitirManosLibres);
     voz.onerror = () => alTerminarDeHablar(miToken, false);
     window.speechSynthesis.speak(voz);
@@ -3282,13 +3455,26 @@
   const btnBootSkip = document.getElementById("btnBootSkip");
   let bootTimers = [];
 
+  function getGreetingByHour() {
+    const h = new Date().getHours();
+    if (h >= 6 && h < 12) return "Buenos días";
+    if (h >= 12 && h < 20) return "Buenas tardes";
+    return "Buenas noches";
+  }
+
   function finishBoot(speak = true) {
     bootTimers.forEach(t => clearTimeout(t));
     bootTimers = [];
     if (bootOverlay) bootOverlay.classList.remove("is-open");
     triggerScanBeam();
     if (speak) {
-      leerEnVoz("Todos los sistemas en línea. Bienvenido, señor.", { autor: "JARVIS", clase: "jarvis" });
+      const remPending = Array.isArray(recordatorios) ? recordatorios.filter(r => !r.disparado).length : 0;
+      const climaTxt = (document.getElementById("climaTopText")?.textContent || "").replace(/^Clima:\s*/i, "");
+      const extra = [];
+      if (climaTxt && !/consultar/i.test(climaTxt)) extra.push(climaTxt);
+      if (remPending > 0) extra.push(`tiene ${remPending} recordatorio${remPending === 1 ? "" : "s"} pendiente${remPending === 1 ? "" : "s"}`);
+      const saludo = `${getGreetingByHour()}, señor. Todos los sistemas en línea.${extra.length ? " " + extra.join(", ") + "." : ""}`;
+      leerEnVoz(saludo, { autor: "JARVIS", clase: "jarvis" });
     }
   }
 
@@ -3437,16 +3623,16 @@
   const badgeVizMode = document.getElementById("badgeVizMode");
   let vizMode = localStorage.getItem("jarvisVizMode") || "bars";
   function syncVizBtn() {
-    if (badgeVizMode) badgeVizMode.textContent = vizMode === "plasma" ? "PLASMA" : "BARRAS";
+    if (badgeVizMode) badgeVizMode.textContent = vizMode === "plasma" ? "PLASMA" : vizMode === "radar" ? "RADAR" : "BARRAS";
     if (btnVizMode) {
-      btnVizMode.classList.toggle("is-on", vizMode === "plasma");
-      btnVizMode.setAttribute("aria-pressed", String(vizMode === "plasma"));
+      btnVizMode.classList.toggle("is-on", vizMode !== "bars");
+      btnVizMode.setAttribute("aria-pressed", String(vizMode !== "bars"));
     }
   }
   syncVizBtn();
   if (btnVizMode) {
     btnVizMode.onclick = () => {
-      vizMode = vizMode === "bars" ? "plasma" : "bars";
+      vizMode = vizMode === "bars" ? "plasma" : vizMode === "plasma" ? "radar" : "bars";
       localStorage.setItem("jarvisVizMode", vizMode);
       syncVizBtn();
       emitirTono("ok");
@@ -3492,6 +3678,43 @@
         vizCtx.strokeStyle = `rgba(${accentRgb}, 0.55)`;
         vizCtx.lineWidth = 2;
         vizCtx.stroke();
+      } else if (vizMode === "radar") {
+        const sweep = (performance.now() * 0.0014 * boost) % (Math.PI * 2);
+        const maxR = 198;
+        // Concentric range rings
+        [142, 170, maxR].forEach(r => {
+          vizCtx.beginPath();
+          vizCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          vizCtx.strokeStyle = `rgba(${accentRgb}, 0.22)`;
+          vizCtx.lineWidth = 1;
+          vizCtx.stroke();
+        });
+        // Rotating sweep wedge
+        vizCtx.save();
+        vizCtx.beginPath();
+        vizCtx.moveTo(cx, cy);
+        vizCtx.arc(cx, cy, maxR, sweep - 0.55, sweep);
+        vizCtx.closePath();
+        vizCtx.fillStyle = `rgba(${accentRgb}, 0.14)`;
+        vizCtx.fill();
+        vizCtx.beginPath();
+        vizCtx.moveTo(cx, cy);
+        vizCtx.lineTo(cx + Math.cos(sweep) * maxR, cy + Math.sin(sweep) * maxR);
+        vizCtx.strokeStyle = `rgba(${accentRgb}, 0.78)`;
+        vizCtx.lineWidth = 2;
+        vizCtx.stroke();
+        vizCtx.restore();
+        // Radar blips reacting to sweep
+        for (let k = 0; k < 4; k++) {
+          const ba = k * 1.57 + 0.4;
+          const diff = Math.abs(((sweep - ba + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+          const alpha = Math.max(0.15, 0.9 - (Math.PI - diff) * 0.35);
+          const br = 152 + ((k * 17) % 34);
+          vizCtx.beginPath();
+          vizCtx.arc(cx + Math.cos(ba) * br, cy + Math.sin(ba) * br, 3.2, 0, Math.PI * 2);
+          vizCtx.fillStyle = `rgba(${accentRgb}, ${alpha.toFixed(2)})`;
+          vizCtx.fill();
+        }
       }
     }
     requestAnimationFrame(drawMk7VizFx);
@@ -4084,6 +4307,609 @@
         return;
       }
       return _origPreguntar(pregunta);
+    };
+  }
+
+  // =========================================================================
+  // ===================== MK VIII STARK LAB MODULE ==========================
+  // =========================================================================
+  const ES_NUMS = {
+    cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+    seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+    trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17,
+    dieciocho: 18, diecinueve: 19, veinte: 20, veinticinco: 25,
+    treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, noventa: 90,
+    cien: 100, medio: 0.5, media: 0.5,
+    primera: 1, primero: 1, segunda: 2, segundo: 2, tercera: 3, tercero: 3,
+    cuarta: 4, cuarto: 4, quinta: 5, quinto: 5
+  };
+  function parseEsNumber(raw) {
+    if (!raw) return NaN;
+    const s = String(raw).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(",", ".").trim();
+    const num = parseFloat(s);
+    if (Number.isFinite(num)) return num;
+    if (s in ES_NUMS) return ES_NUMS[s];
+    const parts = s.split(/\s+y\s+/);
+    if (parts.length === 2 && parts[0] in ES_NUMS && parts[1] in ES_NUMS) {
+      return ES_NUMS[parts[0]] + ES_NUMS[parts[1]];
+    }
+    return NaN;
+  }
+
+  // 1. REAL STOPWATCH + POMODORO + LIVE COUNTDOWN HUD
+  const chronoHud = document.getElementById("chronoHud");
+  const chronoTag = document.getElementById("chronoTag");
+  const chronoTime = document.getElementById("chronoTime");
+  const chronoLaps = document.getElementById("chronoLaps");
+  const chronoToggleBtn = document.getElementById("chronoToggleBtn");
+  const chronoLapBtn = document.getElementById("chronoLapBtn");
+  const chronoResetBtn = document.getElementById("chronoResetBtn");
+  const chronoCloseBtn = document.getElementById("chronoCloseBtn");
+  const btnOpenChrono = document.getElementById("btnOpenChrono");
+  const btnStartPomo = document.getElementById("btnStartPomo");
+
+  let chronoMode = "stopwatch"; // stopwatch | countdown
+  let chronoLabel = "CRONÓMETRO";
+  let chronoRunning = false;
+  let chronoStartAt = 0;
+  let chronoAccum = 0;
+  let chronoTargetMs = 0;
+  let chronoLapsArr = [];
+  let chronoInterval = null;
+  let chronoFinished = false;
+
+  function fmtChrono(ms, showTenths = true) {
+    const safe = Math.max(0, ms);
+    const totalSec = Math.floor(safe / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const tenths = Math.floor((safe % 1000) / 100);
+    const pad = n => String(n).padStart(2, "0");
+    if (hrs > 0) return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    return showTenths ? `${pad(mins)}:${pad(secs)}.${tenths}` : `${pad(mins)}:${pad(secs)}`;
+  }
+
+  function fmtSpokenDuration(ms) {
+    const totalSec = Math.max(0, Math.round(ms / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const parts = [];
+    if (hrs) parts.push(`${hrs} hora${hrs === 1 ? "" : "s"}`);
+    if (mins) parts.push(`${mins} minuto${mins === 1 ? "" : "s"}`);
+    if (secs || !parts.length) parts.push(`${secs} segundo${secs === 1 ? "" : "s"}`);
+    return parts.join(" y ");
+  }
+
+  function getChronoCurrentMs() {
+    const elapsed = chronoAccum + (chronoRunning ? (Date.now() - chronoStartAt) : 0);
+    return chronoMode === "countdown" ? Math.max(0, chronoTargetMs - elapsed) : elapsed;
+  }
+
+  function renderChrono() {
+    const val = getChronoCurrentMs();
+    if (chronoTag) chronoTag.textContent = chronoLabel;
+    if (chronoTime) chronoTime.textContent = fmtChrono(val, chronoMode === "stopwatch");
+    if (chronoToggleBtn) chronoToggleBtn.textContent = chronoRunning ? "Pausa" : (chronoAccum > 0 && val > 0 ? "Reanudar" : "Iniciar");
+    if (chronoLapBtn) chronoLapBtn.style.display = chronoMode === "stopwatch" ? "" : "none";
+
+    // Also drive Arc Reactor golden ring when countdown is active
+    const ringEl = document.getElementById("timerRingProgress");
+    if (chronoMode === "countdown" && chronoTargetMs > 0 && ringEl) {
+      const frac = Math.max(0, Math.min(1, val / chronoTargetMs));
+      ringEl.style.opacity = val > 0 ? "0.95" : "0";
+      ringEl.style.strokeDashoffset = String(917.3 * (1 - frac));
+    }
+
+    if (chronoMode === "countdown" && chronoRunning && val <= 0 && !chronoFinished) {
+      chronoFinished = true;
+      chronoRunning = false;
+      chronoAccum = chronoTargetMs;
+      stopChronoLoop();
+      emitirTono("alarm");
+      if (chronoLaps) chronoLaps.textContent = "¡Tiempo finalizado!";
+      leerEnVoz(`¡Tiempo completado, señor! Ha finalizado ${chronoLabel.toLowerCase()}.`, { autor: "TEMPORIZADOR", clase: "alert", permitirManosLibres: false });
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification("J.A.R.V.I.S · " + chronoLabel, { body: "¡Tiempo completado, señor!" }); } catch (_) {}
+      }
+      renderChrono();
+    }
+  }
+
+  function ensureChronoLoop() {
+    if (chronoInterval) return;
+    chronoInterval = setInterval(renderChrono, 100);
+  }
+  function stopChronoLoop() {
+    if (chronoInterval) { clearInterval(chronoInterval); chronoInterval = null; }
+  }
+
+  function showChronoHud() {
+    if (chronoHud) chronoHud.classList.add("is-open");
+  }
+
+  function startStopwatch(resetFirst = false) {
+    chronoMode = "stopwatch";
+    chronoLabel = "CRONÓMETRO";
+    chronoFinished = false;
+    if (resetFirst) {
+      chronoAccum = 0;
+      chronoLapsArr = [];
+      if (chronoLaps) chronoLaps.textContent = "En marcha...";
+    }
+    if (!chronoRunning) {
+      chronoStartAt = Date.now();
+      chronoRunning = true;
+    }
+    showChronoHud();
+    if (chronoLaps && chronoLapsArr.length === 0) chronoLaps.textContent = "En marcha...";
+    ensureChronoLoop();
+    renderChrono();
+    emitirTono("ok");
+  }
+
+  function startCountdown(ms, label = "TEMPORIZADOR") {
+    chronoMode = "countdown";
+    chronoLabel = label.toUpperCase();
+    chronoTargetMs = Math.max(1000, ms);
+    chronoAccum = 0;
+    chronoStartAt = Date.now();
+    chronoRunning = true;
+    chronoFinished = false;
+    showChronoHud();
+    if (chronoLaps) chronoLaps.textContent = `Cuenta atrás · ${fmtSpokenDuration(chronoTargetMs)}`;
+    if ("Notification" in window && Notification.permission === "default") {
+      try { Notification.requestPermission().catch(() => {}); } catch (_) {}
+    }
+    ensureChronoLoop();
+    renderChrono();
+    emitirTono("ok");
+  }
+
+  function pauseChrono() {
+    if (!chronoRunning) return false;
+    chronoAccum += Date.now() - chronoStartAt;
+    chronoRunning = false;
+    stopChronoLoop();
+    renderChrono();
+    if (chronoLaps) chronoLaps.textContent = "En pausa";
+    emitirTono("ok");
+    return true;
+  }
+
+  function resumeChrono() {
+    if (chronoRunning) return false;
+    if (chronoMode === "countdown" && chronoAccum >= chronoTargetMs) return false;
+    chronoStartAt = Date.now();
+    chronoRunning = true;
+    ensureChronoLoop();
+    renderChrono();
+    if (chronoLaps) chronoLaps.textContent = chronoMode === "stopwatch" ? "En marcha..." : "Reanudado";
+    emitirTono("ok");
+    return true;
+  }
+
+  function resetChrono() {
+    chronoRunning = false;
+    chronoAccum = 0;
+    chronoLapsArr = [];
+    chronoFinished = false;
+    stopChronoLoop();
+    if (chronoLaps) chronoLaps.textContent = chronoMode === "stopwatch" ? "Puesto a cero" : "Reiniciado";
+    renderChrono();
+    emitirTono("ok");
+  }
+
+  function markLap() {
+    if (chronoMode !== "stopwatch") return null;
+    const t = getChronoCurrentMs();
+    chronoLapsArr.push(t);
+    const label = `V${chronoLapsArr.length}: ${fmtChrono(t, true)}`;
+    if (chronoLaps) chronoLaps.textContent = label + (chronoLapsArr.length > 1 ? ` (+${fmtChrono(t - chronoLapsArr[chronoLapsArr.length - 2], true)})` : "");
+    registrar("CRONÓMETRO", `Vuelta ${chronoLapsArr.length}: ${fmtChrono(t, true)}`, "system");
+    emitirTono("ok");
+    return t;
+  }
+
+  if (btnOpenChrono) btnOpenChrono.onclick = () => {
+    showChronoHud();
+    if (!chronoRunning && chronoMode !== "stopwatch") {
+      chronoMode = "stopwatch";
+      chronoLabel = "CRONÓMETRO";
+      chronoAccum = 0;
+    }
+    renderChrono();
+  };
+  if (btnStartPomo) btnStartPomo.onclick = () => {
+    startCountdown(25 * 60 * 1000, "POMODORO 25M");
+    leerEnVoz("Pomodoro de 25 minutos iniciado, señor. Máxima concentración.", { autor: "POMODORO", clase: "jarvis" });
+  };
+  if (chronoToggleBtn) chronoToggleBtn.onclick = () => {
+    if (chronoRunning) pauseChrono();
+    else resumeChrono();
+  };
+  if (chronoLapBtn) chronoLapBtn.onclick = markLap;
+  if (chronoResetBtn) chronoResetBtn.onclick = resetChrono;
+  if (chronoCloseBtn) chronoCloseBtn.onclick = () => {
+    pauseChrono();
+    if (chronoHud) chronoHud.classList.remove("is-open");
+  };
+
+  // 2. QUICK NOTES (persistent in localStorage)
+  const notesList = document.getElementById("notesList");
+  const formNote = document.getElementById("formNote");
+  const inputNote = document.getElementById("inputNote");
+  const btnClearNotes = document.getElementById("btnClearNotes");
+  let notasRapidas = [];
+  try { notasRapidas = JSON.parse(localStorage.getItem("jarvisNotes") || "[]"); } catch (_) { notasRapidas = []; }
+  if (!Array.isArray(notasRapidas)) notasRapidas = [];
+
+  function saveNotes() {
+    localStorage.setItem("jarvisNotes", JSON.stringify(notasRapidas));
+  }
+  function renderNotes() {
+    if (!notesList) return;
+    notesList.textContent = "";
+    if (!notasRapidas.length) {
+      const empty = document.createElement("div");
+      empty.className = "reminder-empty";
+      empty.textContent = "Sin notas guardadas.";
+      notesList.appendChild(empty);
+      return;
+    }
+    notasRapidas.forEach((n, idx) => {
+      const row = document.createElement("div");
+      row.className = "note-item";
+      const sp = document.createElement("span");
+      sp.textContent = `${idx + 1}. ${n.texto}`;
+      sp.title = n.texto;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "note-del";
+      del.textContent = "✕";
+      del.onclick = () => {
+        notasRapidas.splice(idx, 1);
+        saveNotes();
+        renderNotes();
+        emitirTono("ok");
+      };
+      row.append(sp, del);
+      notesList.appendChild(row);
+    });
+  }
+  function addNote(txt) {
+    const clean = (txt || "").trim();
+    if (!clean) return false;
+    notasRapidas.push({ texto: clean, fecha: Date.now() });
+    saveNotes();
+    renderNotes();
+    return true;
+  }
+  if (formNote) formNote.onsubmit = e => {
+    e.preventDefault();
+    if (addNote(inputNote.value)) {
+      inputNote.value = "";
+      emitirTono("ok");
+    }
+  };
+  if (btnClearNotes) btnClearNotes.onclick = () => {
+    notasRapidas = [];
+    saveNotes();
+    renderNotes();
+    emitirTono("ok");
+  };
+  renderNotes();
+
+  // 3. VOICE TUNER SLIDERS
+  const voiceRate = document.getElementById("voiceRate");
+  const voiceRateVal = document.getElementById("voiceRateVal");
+  const voicePitch = document.getElementById("voicePitch");
+  const voicePitchVal = document.getElementById("voicePitchVal");
+  if (voiceRate) {
+    const sr = localStorage.getItem("jarvisVoiceRate");
+    if (sr) voiceRate.value = sr;
+    if (voiceRateVal) voiceRateVal.textContent = Number(voiceRate.value).toFixed(2);
+    voiceRate.oninput = () => {
+      localStorage.setItem("jarvisVoiceRate", voiceRate.value);
+      if (voiceRateVal) voiceRateVal.textContent = Number(voiceRate.value).toFixed(2);
+    };
+  }
+  if (voicePitch) {
+    const sp = localStorage.getItem("jarvisVoicePitch");
+    if (sp) voicePitch.value = sp;
+    if (voicePitchVal) voicePitchVal.textContent = Number(voicePitch.value).toFixed(2);
+    voicePitch.oninput = () => {
+      localStorage.setItem("jarvisVoicePitch", voicePitch.value);
+      if (voicePitchVal) voicePitchVal.textContent = Number(voicePitch.value).toFixed(2);
+    };
+  }
+
+  // 4. STARK LAB ROUTINES
+  const btnRoutineStudy = document.getElementById("btnRoutineStudy");
+  const btnRoutineNight = document.getElementById("btnRoutineNight");
+  const btnRoutineGym = document.getElementById("btnRoutineGym");
+
+  function activarModoEstudio() {
+    setProtocol("blue", false);
+    vizMode = "radar";
+    localStorage.setItem("jarvisVizMode", "radar");
+    syncVizBtn();
+    startCountdown(25 * 60 * 1000, "ESTUDIO 25M");
+    triggerScanBeam();
+    leerEnVoz("Modo estudio activado, señor. Pomodoro de 25 minutos en marcha y visualizador en modo radar.", { autor: "RUTINA", clase: "jarvis" });
+  }
+  function activarModoNoche() {
+    setProtocol("stealth", false);
+    playHudClick(true);
+    leerEnVoz("Modo noche activado, señor. Brillo atenuado y paneles ocultos.", { autor: "RUTINA", clase: "system" });
+  }
+  function activarModoGimnasio() {
+    setProtocol("red", false);
+    vizMode = "plasma";
+    localStorage.setItem("jarvisVizMode", "plasma");
+    syncVizBtn();
+    triggerScanBeam();
+    if (spToken) spotifyApi("me/player/play", "PUT").catch(() => {});
+    else abrirPestana("https://open.spotify.com/", "Spotify Web");
+    leerEnVoz("Modo gimnasio activado, señor. Alerta roja y energía al máximo.", { autor: "RUTINA", clase: "alert" });
+  }
+  if (btnRoutineStudy) btnRoutineStudy.onclick = activarModoEstudio;
+  if (btnRoutineNight) btnRoutineNight.onclick = activarModoNoche;
+  if (btnRoutineGym) btnRoutineGym.onclick = activarModoGimnasio;
+
+  // 5. LOCAL CALCULATOR & UNIT CONVERTER (safe, no eval)
+  function fmtNum(n) {
+    return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(4))).replace(".", ",");
+  }
+  function resolverCalculoLocal(q) {
+    // Percentage: "15% de 240" or "15 por ciento de 240"
+    let m = q.match(/(\d+(?:[.,]\d+)?)\s*(?:%|por\s+ciento)\s+de\s+(\d+(?:[.,]\d+)?)/);
+    if (m) {
+      const a = parseFloat(m[1].replace(",", "."));
+      const b = parseFloat(m[2].replace(",", "."));
+      return `El ${fmtNum(a)} por ciento de ${fmtNum(b)} es ${fmtNum((a / 100) * b)}, señor.`;
+    }
+    // Square root
+    m = q.match(/raiz(?:\s+cuadrada)?\s+de\s+(\d+(?:[.,]\d+)?)/);
+    if (m) {
+      const a = parseFloat(m[1].replace(",", "."));
+      return `La raíz cuadrada de ${fmtNum(a)} es ${fmtNum(Math.sqrt(a))}, señor.`;
+    }
+    // Power
+    m = q.match(/(\d+(?:[.,]\d+)?)\s+(?:elevado\s+a|a\s+la)\s+(\d+(?:[.,]\d+)?)/);
+    if (m) {
+      const a = parseFloat(m[1].replace(",", "."));
+      const b = parseFloat(m[2].replace(",", "."));
+      return `${fmtNum(a)} elevado a ${fmtNum(b)} es ${fmtNum(Math.pow(a, b))}, señor.`;
+    }
+    // Conversions
+    const convs = [
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:km|kilometros?)\s+(?:a|en)\s+millas?/, fn: x => `${fmtNum(x)} km son ${fmtNum(x * 0.621371)} millas` },
+      { re: /(\d+(?:[.,]\d+)?)\s*millas?\s+(?:a|en)\s+(?:km|kilometros?)/, fn: x => `${fmtNum(x)} millas son ${fmtNum(x * 1.60934)} kilómetros` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|kilogramos?)\s+(?:a|en)\s+libras?/, fn: x => `${fmtNum(x)} kg son ${fmtNum(x * 2.20462)} libras` },
+      { re: /(\d+(?:[.,]\d+)?)\s*libras?\s+(?:a|en)\s+(?:kg|kilos?|kilogramos?)/, fn: x => `${fmtNum(x)} libras son ${fmtNum(x * 0.453592)} kilos` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:m|metros?)\s+(?:a|en)\s+pies?/, fn: x => `${fmtNum(x)} metros son ${fmtNum(x * 3.28084)} pies` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:cm|centimetros?)\s+(?:a|en)\s+pulgadas?/, fn: x => `${fmtNum(x)} cm son ${fmtNum(x * 0.393701)} pulgadas` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:grados?\s+)?(?:c|celsius|centigrados?)\s+(?:a|en)\s+(?:f|fahrenheit)/, fn: x => `${fmtNum(x)} grados Celsius son ${fmtNum(x * 9 / 5 + 32)} grados Fahrenheit` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:grados?\s+)?(?:f|fahrenheit)\s+(?:a|en)\s+(?:c|celsius|centigrados?)/, fn: x => `${fmtNum(x)} grados Fahrenheit son ${fmtNum((x - 32) * 5 / 9)} grados Celsius` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:litros?|l)\s+(?:a|en)\s+galones?/, fn: x => `${fmtNum(x)} litros son ${fmtNum(x * 0.264172)} galones` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:€|euros?)\s+(?:a|en)\s+(?:\$|dolares?|usd)/, fn: x => `${fmtNum(x)} euros son aproximadamente ${fmtNum(x * 1.09)} dólares (tipo orientativo)` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:\$|dolares?|usd)\s+(?:a|en)\s+(?:€|euros?|eur)/, fn: x => `${fmtNum(x)} dólares son aproximadamente ${fmtNum(x * 0.92)} euros (tipo orientativo)` },
+      { re: /(\d+(?:[.,]\d+)?)\s*(?:£|libras?(?:\s+esterlinas?)?|gbp)\s+(?:a|en)\s+(?:€|euros?|eur)/, fn: x => `${fmtNum(x)} libras esterlinas son aproximadamente ${fmtNum(x * 1.17)} euros (tipo orientativo)` }
+    ];
+    for (const c of convs) {
+      const cm = q.match(c.re);
+      if (cm) return c.fn(parseFloat(cm[1].replace(",", "."))) + ", señor.";
+    }
+    // Simple arithmetic
+    m = q.match(/(?:cuanto\s+es|calcula|suma|resta|multiplica|divide)?\s*(-?\d+(?:[.,]\d+)?)\s*(\+|mas|\-|menos|\*|x|por|\/|entre|dividido(?:\s+por|\s+entre)?)\s*(-?\d+(?:[.,]\d+)?)/);
+    if (m && (/(cuanto\s+es|calcula|suma|resta|multiplica|divide|\+|\*|\/|\bmas\b|\bmenos\b|\bentre\b)/.test(q))) {
+      const a = parseFloat(m[1].replace(",", "."));
+      const op = m[2].trim();
+      const b = parseFloat(m[3].replace(",", "."));
+      let res;
+      if (op === "+" || op === "mas") res = a + b;
+      else if (op === "-" || op === "menos") res = a - b;
+      else if (op === "*" || op === "x" || op === "por") res = a * b;
+      else if (b === 0) return "No es posible dividir entre cero, señor.";
+      else res = a / b;
+      return `El resultado es ${fmtNum(res)}, señor.`;
+    }
+    return null;
+  }
+
+  // 6. REAL GEOLOCATION
+  function consultarUbicacion() {
+    if (!navigator.geolocation) {
+      leerEnVoz("Su navegador no soporta geolocalización, señor.", { autor: "UBICACIÓN", clase: "error" });
+      return;
+    }
+    leerEnVoz("Obteniendo coordenadas GPS reales, señor...", { autor: "UBICACIÓN", clase: "system" });
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude.toFixed(5);
+      const lon = pos.coords.longitude.toFixed(5);
+      const acc = Math.round(pos.coords.accuracy);
+      const mapUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+      mostrarFallback(mapUrl, "Abrir mapa en Google Maps");
+      leerEnVoz(`Coordenadas actuales: latitud ${lat}, longitud ${lon}, precisión aproximada de ${acc} metros, señor.`, { autor: "UBICACIÓN", clase: "jarvis" });
+    }, () => {
+      leerEnVoz("No pude acceder a su ubicación. Compruebe el permiso en el navegador, señor.", { autor: "UBICACIÓN", clase: "error" });
+    }, { timeout: 8000 });
+  }
+
+  // 7. PWA INSTALL PROMPT
+  let deferredInstallPrompt = null;
+  const btnInstallPwa = document.getElementById("btnInstallPwa");
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallPwa) btnInstallPwa.style.display = "";
+  });
+  if (btnInstallPwa) btnInstallPwa.onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => {});
+    deferredInstallPrompt = null;
+    btnInstallPwa.style.display = "none";
+  };
+
+  // 8. MK VIII VOICE & TEXT COMMAND HOOK (wraps preguntar cleanly)
+  if (typeof preguntar === "function") {
+    const _mk7Preguntar = preguntar;
+    preguntar = async function(preguntaCruda) {
+      const pregunta = (preguntaCruda || "").trim();
+      if (!pregunta) return;
+      const q = pregunta.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const handledLog = () => {
+        limpiarFallback();
+        registrar("USTED", pregunta, "user");
+      };
+
+      // --- Countdown / Timer / "cronómetro de X min" (supports Spanish word numbers!) ---
+      const unitRe = "(\\d+(?:[.,]\\d+)?|medio|media|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|veinte|veinticinco|treinta|cuarenta(?:\\s+y\\s+cinco)?|cincuenta|sesenta|noventa)";
+      const timerMatch = q.match(new RegExp("(?:cronometro|temporizador|timer|cuenta\\s+atras|pomodoro|descanso|alarma|avisame|pon(?:me)?)\\s+(?:de\\s+|en\\s+|para\\s+)?" + unitRe + "\\s*(s|seg|segundos?|m|min|minutos?|h|hr|horas?)\\b"));
+      if (timerMatch) {
+        const val = parseEsNumber(timerMatch[1]);
+        if (Number.isFinite(val) && val > 0) {
+          handledLog();
+          const u = timerMatch[2];
+          const mult = u.startsWith("h") ? 3600000 : u.startsWith("m") ? 60000 : 1000;
+          const ms = Math.round(val * mult);
+          const lbl = /pomodoro/.test(q) ? "POMODORO" : /descanso/.test(q) ? "DESCANSO" : /cronometro/.test(q) ? "CUENTA ATRÁS" : "TEMPORIZADOR";
+          startCountdown(ms, lbl);
+          añadirRecordatorio(lbl, Date.now() + ms);
+          leerEnVoz(`${lbl} de ${fmtSpokenDuration(ms)} iniciado, señor.`, { autor: "TEMPORIZADOR", clase: "jarvis" });
+          return;
+        }
+      }
+
+      // --- Pomodoro without duration ---
+      if (/\b(inicia(r)?|empieza|pon|activa(r)?)\s+(un\s+)?pomodoro\b|\bmodo\s+estudio\b|^pomodoro$/.test(q)) {
+        handledLog();
+        activarModoEstudio();
+        return;
+      }
+
+      // --- Stopwatch controls ---
+      if (/\b(pausa(r)?|para(r)?|deten(er)?)\s+(el\s+)?(cronometro|temporizador|cuenta\s+atras)\b/.test(q)) {
+        handledLog();
+        const ok = pauseChrono();
+        leerEnVoz(ok ? `En pausa en ${fmtSpokenDuration(getChronoCurrentMs())}, señor.` : "No había ningún cronómetro en marcha, señor.", { autor: "CRONÓMETRO", clase: "jarvis" });
+        return;
+      }
+      if (/\b(reanuda(r)?|sigue|continua(r)?)\s+(el\s+)?(cronometro|temporizador|cuenta\s+atras)\b/.test(q)) {
+        handledLog();
+        const ok = resumeChrono();
+        leerEnVoz(ok ? "Reanudado, señor." : "No hay nada pausado para reanudar, señor.", { autor: "CRONÓMETRO", clase: "jarvis" });
+        return;
+      }
+      if (/\b(reinicia(r)?|resetea(r)?|pon\s+a\s+cero|cancela(r)?)\s+(el\s+)?(cronometro|temporizador|cuenta\s+atras)\b|\bcronometro\s+a\s+cero\b/.test(q)) {
+        handledLog();
+        resetChrono();
+        leerEnVoz("Cronómetro puesto a cero, señor.", { autor: "CRONÓMETRO", clase: "jarvis" });
+        return;
+      }
+      if (/\b(marca(r)?\s+vuelta|vuelta|parcial|lap)\b/.test(q)) {
+        handledLog();
+        const t = markLap();
+        leerEnVoz(t !== null ? `Vuelta registrada en ${fmtSpokenDuration(t)}, señor.` : "Inicie primero el cronómetro, señor.", { autor: "CRONÓMETRO", clase: "jarvis" });
+        return;
+      }
+      if (/\b(cuanto\s+(lleva|va)|dime|estado)\s+(el\s+)?cronometro\b|\bcuanto\s+(queda|falta)\b/.test(q)) {
+        handledLog();
+        const val = getChronoCurrentMs();
+        leerEnVoz(chronoMode === "countdown"
+          ? `Quedan ${fmtSpokenDuration(val)}, señor.`
+          : `El cronómetro lleva ${fmtSpokenDuration(val)}, señor.`, { autor: "CRONÓMETRO", clase: "jarvis" });
+        return;
+      }
+      if (/\b(inicia(r)?|empieza|pon(me)?|abre|activar?)\s+(un\s+|el\s+)?cronometro\b|^cronometro$/.test(q)) {
+        handledLog();
+        startStopwatch(chronoMode !== "stopwatch" || chronoAccum === 0);
+        leerEnVoz("Cronómetro en marcha, señor.", { autor: "CRONÓMETRO", clase: "jarvis" });
+        return;
+      }
+
+      // --- Quick Notes ---
+      if (/\b(lee|dime|muestra|leer|leeme)\b.*\bnotas\b/.test(q)) {
+        handledLog();
+        if (!notasRapidas.length) {
+          leerEnVoz("No tiene notas guardadas, señor.", { autor: "NOTAS", clase: "jarvis" });
+        } else {
+          leerEnVoz(`Tiene ${notasRapidas.length} nota${notasRapidas.length === 1 ? "" : "s"}: ` + notasRapidas.map((n, i) => `${i + 1}, ${n.texto}`).join(". "), { autor: "NOTAS", clase: "jarvis" });
+        }
+        return;
+      }
+      const delNoteMatch = q.match(/\b(borra|elimina|quita)\b.*\bnota\s+(\d+|uno|una|primera|dos|segunda|tres|tercera|cuatro|cinco)\b/);
+      if (delNoteMatch) {
+        handledLog();
+        const idx = Math.round(parseEsNumber(delNoteMatch[2])) - 1;
+        if (notasRapidas[idx]) {
+          const rem = notasRapidas.splice(idx, 1)[0];
+          saveNotes();
+          renderNotes();
+          leerEnVoz(`Nota borrada: ${rem.texto}, señor.`, { autor: "NOTAS", clase: "jarvis" });
+        } else {
+          leerEnVoz("No encontré esa nota, señor.", { autor: "NOTAS", clase: "alert" });
+        }
+        return;
+      }
+      if (/\b(borra|elimina|vacia|limpia)\b.*\btodas?\s+(las\s+)?notas\b/.test(q)) {
+        handledLog();
+        notasRapidas = [];
+        saveNotes();
+        renderNotes();
+        leerEnVoz("Todas las notas han sido borradas, señor.", { autor: "NOTAS", clase: "jarvis" });
+        return;
+      }
+      const addNoteMatch = pregunta.match(/\b(?:apunta|anota|guarda|agrega|añade|nueva)\s+(?:una?\s+)?nota(?:\s*:|\s+de|\s+que)?\s+(.+)/i);
+      if (addNoteMatch) {
+        handledLog();
+        addNote(addNoteMatch[1]);
+        leerEnVoz(`Nota guardada: ${addNoteMatch[1]}, señor.`, { autor: "NOTAS", clase: "jarvis" });
+        return;
+      }
+
+      // --- Routines & Radar ---
+      if (/\bmodo\s+noche\b|\brutina\s+noche\b/.test(q)) {
+        handledLog();
+        activarModoNoche();
+        return;
+      }
+      if (/\bmodo\s+(gimnasio|entrenamiento|entreno)\b/.test(q)) {
+        handledLog();
+        activarModoGimnasio();
+        return;
+      }
+      if (/\b(modo\s+radar|visualizador\s+radar)\b/.test(q)) {
+        handledLog();
+        vizMode = "radar";
+        localStorage.setItem("jarvisVizMode", "radar");
+        syncVizBtn();
+        leerEnVoz(confirmarStark(), { autor: "HUD", clase: "jarvis" });
+        return;
+      }
+      if (/\b(donde\s+estoy|mi\s+ubicacion|coordenadas)\b/.test(q)) {
+        handledLog();
+        consultarUbicacion();
+        return;
+      }
+      if (/\b(saludame|resumen\s+del\s+dia|buenas\s+(tardes|noches)(\s+jarvis)?)\b/.test(q)) {
+        handledLog();
+        await runDiagnostics(true);
+        return;
+      }
+
+      // --- Local Calculator & Converter ---
+      const calcRes = resolverCalculoLocal(q);
+      if (calcRes) {
+        handledLog();
+        leerEnVoz(calcRes, { autor: "CÁLCULO", clase: "jarvis" });
+        return;
+      }
+
+      return _mk7Preguntar(pregunta);
     };
   }
 })();
