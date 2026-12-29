@@ -1484,10 +1484,20 @@
     <div class="modal">
       <h2 id="spModalTitle">Conectar Spotify (OAuth PKCE)</h2>
       <p>
-        Introduzca su <strong>Spotify Client ID</strong> (de developer.spotify.com/dashboard) y añada esta misma URL como <em>Redirect URI</em>. Se guardará localmente en su navegador para reconectar automáticamente.
+        1. Ve a <strong>developer.spotify.com/dashboard</strong> y crea una app.<br>
+        2. Añade esta URL exacta en <em>Redirect URIs</em> (pulsa <strong>Copiar</strong>):
       </p>
-      <input type="text" id="spClientIdInput" placeholder="Ej: 4a1b2c3d4e5f..." autocomplete="off" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(4,12,24,0.8);color:var(--ice);font-family:var(--font-mono);font-size:12px;margin-bottom:10px;">
-      <div class="modal-actions">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+        <input type="text" id="spRedirectUri" readonly style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(2,8,18,0.85);color:var(--cyan-hi);font-family:var(--font-mono);font-size:11px;">
+        <button type="button" class="hud-btn small" id="spCopyUriBtn">Copiar</button>
+      </div>
+      <p style="margin-bottom:6px;">
+        3. Pega tu <strong>Client ID</strong> (se guarda localmente en este navegador):
+      </p>
+      <input type="text" id="spClientIdInput" placeholder="Ej: 4a1b2c3d4e5f..." autocomplete="off" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(4,12,24,0.8);color:var(--ice);font-family:var(--font-mono);font-size:12px;margin-bottom:8px;">
+      <div id="spModalMsg" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);min-height:16px;margin-bottom:8px;"></div>
+      <div class="modal-actions" style="flex-wrap:wrap;">
+        <button type="button" class="hud-btn small" id="spOpenWebBtn">Abrir Spotify Web</button>
         <button type="button" class="hud-btn small" id="spDisconnectBtn">Desconectar</button>
         <button type="button" class="hud-btn small" id="spCloseBtn">Cerrar</button>
         <button type="button" class="cmd-send" style="padding:7px 14px;" id="spAuthBtn">Conectar Spotify</button>
@@ -2979,7 +2989,9 @@
 
   document.addEventListener("keydown", e => {
     if (e.code !== "Space" || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (esCampoInteractivo(e.target) || waModal.classList.contains("open")) return;
+    const spModalOpen = Boolean(document.getElementById("spotifyModal")?.classList.contains("open"));
+    const bootOpen = Boolean(document.getElementById("bootOverlay")?.classList.contains("is-open"));
+    if (esCampoInteractivo(e.target) || waModal.classList.contains("open") || spModalOpen || bootOpen) return;
     e.preventDefault();
     if (!e.repeat && modo !== "listening" && modo !== "thinking") {
       nucleo.click();
@@ -2987,14 +2999,17 @@
   });
 
   document.addEventListener("keyup", e => {
-    if (e.code !== "Space" || esCampoInteractivo(e.target) || waModal.classList.contains("open")) return;
+    const spModalOpen = Boolean(document.getElementById("spotifyModal")?.classList.contains("open"));
+    if (e.code !== "Space" || esCampoInteractivo(e.target) || waModal.classList.contains("open") || spModalOpen) return;
     e.preventDefault();
   });
 
   // Escape closes modal or stops audio
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
+      const spEl = document.getElementById("spotifyModal");
       if (waModal.classList.contains("open")) cerrarModalWhatsApp();
+      else if (spEl && spEl.classList.contains("open")) spEl.classList.remove("open");
       else if (modo === "speaking" || modo === "listening") btnStop.click();
     }
   });
@@ -3117,6 +3132,16 @@
   ];
   const confirmarStark = () => STARK_REPLIES[Math.floor(Math.random() * STARK_REPLIES.length)];
 
+  function getHudAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === "suspended") {
+      try { sfxCtx.resume().catch(() => {}); } catch (_) {}
+    }
+    return sfxCtx;
+  }
+
   // 1. Scan beam sweep
   const scanBeam = document.getElementById("scanBeam");
   function triggerScanBeam() {
@@ -3126,70 +3151,127 @@
     scanBeam.classList.add("is-active");
   }
 
-  // 2. Synthesized Mark VII Boot Audio (Web Audio API)
-  function playBootSound() {
-    if (!sfx) return;
+  // 2. Synthesized Mark VII Boot Audio & Tactical SFX (Web Audio API)
+  function playHudClick(powerDown = false) {
+    if (!sfxActivo) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
+      const ctx = getHudAudioCtx();
+      if (!ctx) return;
       const now = ctx.currentTime;
-
-      // Turbine / Arc reactor power-up sweep
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(55, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 1.8);
-      osc.frequency.exponentialRampToValueAtTime(110, now + 2.6);
+      osc.type = powerDown ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(powerDown ? 520 : 1280, now);
+      osc.frequency.exponentialRampToValueAtTime(powerDown ? 180 : 620, now + (powerDown ? 0.16 : 0.045));
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(powerDown ? 0.05 : 0.025, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (powerDown ? 0.18 : 0.05));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + (powerDown ? 0.2 : 0.06));
+    } catch (_) {}
+  }
 
+  document.addEventListener("click", e => {
+    const btn = e.target.closest && e.target.closest(".hud-btn, .chip-action, .proto-btn, .panel-hide-btn");
+    if (!btn) return;
+    if (btn.id === "btnSfx" || btn.id === "btnBoot" || btn.id === "btnBootSkip") return;
+    const isHide = btn.id === "btnStop" || btn.id === "btnHideLeft" || btn.id === "btnHideRight" || btn.dataset.proto === "stealth";
+    playHudClick(isHide);
+  });
+
+  function playBootSound() {
+    if (!sfxActivo) return false;
+    try {
+      const ctx = getHudAudioCtx();
+      if (!ctx) return false;
+      const now = ctx.currentTime;
+
+      // Sub-bass Arc Reactor hum
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(42, now);
+      sub.frequency.exponentialRampToValueAtTime(84, now + 1.6);
+      sub.frequency.exponentialRampToValueAtTime(58, now + 2.9);
+      subGain.gain.setValueAtTime(0.0001, now);
+      subGain.gain.linearRampToValueAtTime(0.16, now + 0.45);
+      subGain.gain.linearRampToValueAtTime(0.12, now + 2.2);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.05);
+      sub.connect(subGain);
+      subGain.connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 3.1);
+
+      // Rising turbine / repulsor charge sweep
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(180, now);
-      filter.frequency.exponentialRampToValueAtTime(1400, now + 1.9);
-      filter.frequency.exponentialRampToValueAtTime(420, now + 2.7);
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc2.type = "triangle";
+      osc.frequency.setValueAtTime(58, now);
+      osc.frequency.exponentialRampToValueAtTime(290, now + 1.9);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 2.65);
+      osc2.frequency.setValueAtTime(116, now);
+      osc2.frequency.exponentialRampToValueAtTime(580, now + 1.9);
+      osc2.frequency.exponentialRampToValueAtTime(220, now + 2.65);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.4);
-      gain.gain.linearRampToValueAtTime(0.14, now + 1.8);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 2.8);
+      filter.type = "lowpass";
+      filter.Q.value = 3.2;
+      filter.frequency.setValueAtTime(160, now);
+      filter.frequency.exponentialRampToValueAtTime(1950, now + 1.95);
+      filter.frequency.exponentialRampToValueAtTime(520, now + 2.8);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.35);
+      gain.gain.linearRampToValueAtTime(0.13, now + 1.85);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.95);
 
       osc.connect(filter);
+      osc2.connect(filter);
       filter.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 2.9);
+      osc2.start(now);
+      osc.stop(now + 3.0);
+      osc2.stop(now + 3.0);
 
-      // Tactical scan beeps
-      [0.45, 0.95, 1.45, 1.95].forEach((t, i) => {
+      // Tactical helmet scan blips
+      [0.42, 0.88, 1.32, 1.72, 2.05].forEach((t, i) => {
         const b = ctx.createOscillator();
         const bg = ctx.createGain();
         b.type = "sine";
-        b.frequency.setValueAtTime(760 + i * 180, now + t);
-        bg.gain.setValueAtTime(0.001, now + t);
-        bg.gain.linearRampToValueAtTime(0.06, now + t + 0.02);
-        bg.gain.exponentialRampToValueAtTime(0.001, now + t + 0.14);
+        b.frequency.setValueAtTime(740 + i * 190, now + t);
+        bg.gain.setValueAtTime(0.0001, now + t);
+        bg.gain.linearRampToValueAtTime(0.065, now + t + 0.015);
+        bg.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.12);
         b.connect(bg);
         bg.connect(ctx.destination);
         b.start(now + t);
-        b.stop(now + t + 0.16);
+        b.stop(now + t + 0.14);
       });
 
-      // Final harmonic chime
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
+      // Final harmonic lock chime (Iron Man power-up chord)
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const c = ctx.createOscillator();
         const cg = ctx.createGain();
-        c.type = "triangle";
-        c.frequency.setValueAtTime(freq, now + 2.25 + i * 0.05);
-        cg.gain.setValueAtTime(0.001, now + 2.25 + i * 0.05);
-        cg.gain.linearRampToValueAtTime(0.07, now + 2.3 + i * 0.05);
-        cg.gain.exponentialRampToValueAtTime(0.001, now + 3.15);
+        c.type = i === 3 ? "sine" : "triangle";
+        const start = now + 2.25 + i * 0.045;
+        c.frequency.setValueAtTime(freq, start);
+        cg.gain.setValueAtTime(0.0001, start);
+        cg.gain.linearRampToValueAtTime(0.075, start + 0.03);
+        cg.gain.exponentialRampToValueAtTime(0.0001, start + 0.95);
         c.connect(cg);
         cg.connect(ctx.destination);
-        c.start(now + 2.25 + i * 0.05);
-        c.stop(now + 3.2);
+        c.start(start);
+        c.stop(start + 1.0);
       });
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // Boot sequence controller
@@ -3205,7 +3287,9 @@
     bootTimers = [];
     if (bootOverlay) bootOverlay.classList.remove("is-open");
     triggerScanBeam();
-    if (speak) leerEnVoz("Todos los sistemas en línea. Bienvenido, señor.", { autor: "JARVIS", clase: "jarvis" });
+    if (speak) {
+      leerEnVoz("Todos los sistemas en línea. Bienvenido, señor.", { autor: "JARVIS", clase: "jarvis" });
+    }
   }
 
   function runBootSequence() {
@@ -3213,15 +3297,22 @@
     bootTimers.forEach(t => clearTimeout(t));
     bootTimers = [];
     bootOverlay.classList.add("is-open");
-    if (bootBarFill) bootBarFill.style.width = "0%";
-    playBootSound();
+    if (bootBarFill) bootBarFill.style.width = "6%";
+    if (bootLog) bootLog.textContent = "Inicializando reactor Arc...";
+
+    try {
+      const audioOk = playBootSound();
+      if (!audioOk && !sfxActivo && bootLog) {
+        bootLog.textContent = "Sonidos HUD en OFF — iniciando secuencia visual...";
+      }
+    } catch (_) {}
 
     const steps = [
-      { ms: 120, pct: "22%", text: "Calibrando reactor Arc Mark VII..." },
-      { ms: 750, pct: "48%", text: "Inicializando matriz neural y audio..." },
+      { ms: 180, pct: "22%", text: "Calibrando reactor Arc Mark VII..." },
+      { ms: 780, pct: "48%", text: "Inicializando matriz neural y audio..." },
       { ms: 1450, pct: "74%", text: "Verificando enlaces Gmail / Spotify..." },
       { ms: 2150, pct: "94%", text: "Diagnóstico táctico completado." },
-      { ms: 2800, pct: "100%", text: "SISTEMAS EN LÍNEA." }
+      { ms: 2750, pct: "100%", text: "SISTEMAS EN LÍNEA." }
     ];
     steps.forEach(s => {
       bootTimers.push(setTimeout(() => {
@@ -3253,7 +3344,7 @@
       setPaneles({ leftHidden: false, rightHidden: false });
       if (announce) leerEnVoz("Modo normal Azul Stark restaurado, señor.", { autor: "HUD", clase: "jarvis" });
     }
-    emitirTono("ok");
+    emitirTono(valid === "red" ? "wake" : "ok");
   }
   protoBtns.forEach(b => b.addEventListener("click", () => setProtocol(b.dataset.proto, true)));
   const savedTheme = localStorage.getItem("jarvisTheme");
@@ -3293,7 +3384,7 @@
       telNet.textContent = online + spd;
     }
     if (telMic) {
-      const active = document.body.dataset.mode === "listening" || document.body.dataset.mode === "wake";
+      const active = modo === "listening" || wakeActivo || palmadasActivas;
       telMic.textContent = active ? "ON" : "OFF";
     }
   }
@@ -3315,21 +3406,26 @@
   window.addEventListener("online", updateTelemetry);
   window.addEventListener("offline", updateTelemetry);
 
-  // 6. Timer Progress Ring around Arc Reactor
+  // 6. Timer Progress Ring around Arc Reactor (uses real recordatorios shape: r.vence, !r.disparado)
   const timerRing = document.getElementById("timerRingProgress");
   const RING_CIRC = 917.3;
+  const timerTotalMap = new Map();
   function updateTimerRing() {
-    if (!timerRing || typeof recordatorios === "undefined") return;
+    if (!timerRing || !Array.isArray(recordatorios)) return;
     const now = Date.now();
-    const upcoming = recordatorios.filter(r => r.cuando && r.cuando > now).sort((a, b) => a.cuando - b.cuando)[0];
+    const upcoming = recordatorios
+      .filter(r => r && r.vence && !r.disparado && r.vence > now)
+      .sort((a, b) => a.vence - b.vence)[0];
     if (!upcoming) {
       timerRing.style.opacity = "0";
       timerRing.style.strokeDashoffset = String(RING_CIRC);
       return;
     }
-    const created = upcoming.creado || (upcoming.cuando - 60000);
-    const total = Math.max(1000, upcoming.cuando - created);
-    const rem = Math.max(0, upcoming.cuando - now);
+    if (!timerTotalMap.has(upcoming.id)) {
+      timerTotalMap.set(upcoming.id, Math.max(1000, upcoming.vence - now));
+    }
+    const total = timerTotalMap.get(upcoming.id);
+    const rem = Math.max(0, upcoming.vence - now);
     const frac = Math.min(1, rem / total);
     timerRing.style.opacity = "0.95";
     timerRing.style.strokeDashoffset = String(RING_CIRC * (1 - frac));
@@ -3356,9 +3452,6 @@
       emitirTono("ok");
     };
   }
-  // Subtle plasma + sparks loop on top of #viz
-  const mk7VizCanvas = document.getElementById("viz");
-  const mk7VizCtx = mk7VizCanvas ? mk7VizCanvas.getContext("2d") : null;
   const sparks = Array.from({ length: 18 }, () => ({
     a: Math.random() * Math.PI * 2,
     r: 132 + Math.random() * 58,
@@ -3366,10 +3459,9 @@
     s: 1 + Math.random() * 1.8
   }));
   function drawMk7VizFx() {
-    if (mk7VizCtx && mk7VizCanvas) {
-      const mode = document.body.dataset.mode || "standby";
-      const boost = mode === "speaking" ? 2.8 : mode === "listening" ? 2.2 : mode === "thinking" ? 2.5 : 1;
-      const w = mk7VizCanvas.width, h = mk7VizCanvas.height;
+    if (vizCtx && vizCanvas) {
+      const boost = modo === "speaking" ? 2.8 : modo === "listening" ? 2.2 : modo === "thinking" ? 2.5 : 1;
+      const w = vizCanvas.width, h = vizCanvas.height;
       const cx = w / 2, cy = h / 2;
       const accentRgb = getComputedStyle(document.body).getPropertyValue("--accent-rgb").trim() || "56, 189, 248";
 
@@ -3378,28 +3470,28 @@
         const rr = p.r + Math.sin(performance.now() * 0.003 + p.a * 3) * (3 * boost);
         const x = cx + Math.cos(p.a) * rr;
         const y = cy + Math.sin(p.a) * rr;
-        mk7VizCtx.beginPath();
-        mk7VizCtx.arc(x, y, p.s, 0, Math.PI * 2);
-        mk7VizCtx.fillStyle = `rgba(${accentRgb}, ${0.35 + (boost > 1 ? 0.3 : 0)})`;
-        mk7VizCtx.fill();
+        vizCtx.beginPath();
+        vizCtx.arc(x, y, p.s, 0, Math.PI * 2);
+        vizCtx.fillStyle = `rgba(${accentRgb}, ${0.35 + (boost > 1 ? 0.3 : 0)})`;
+        vizCtx.fill();
       });
 
       if (vizMode === "plasma") {
         const t = performance.now() * 0.004 * boost;
-        mk7VizCtx.beginPath();
+        vizCtx.beginPath();
         for (let i = 0; i <= 90; i++) {
           const ang = (i / 90) * Math.PI * 2;
           const amp = (4 + (boost - 1) * 8) * Math.sin(ang * 8 + t);
           const r = 152 + amp;
           const x = cx + Math.cos(ang) * r;
           const y = cy + Math.sin(ang) * r;
-          if (i === 0) mk7VizCtx.moveTo(x, y);
-          else mk7VizCtx.lineTo(x, y);
+          if (i === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
         }
-        mk7VizCtx.closePath();
-        mk7VizCtx.strokeStyle = `rgba(${accentRgb}, 0.55)`;
-        mk7VizCtx.lineWidth = 2;
-        mk7VizCtx.stroke();
+        vizCtx.closePath();
+        vizCtx.strokeStyle = `rgba(${accentRgb}, 0.55)`;
+        vizCtx.lineWidth = 2;
+        vizCtx.stroke();
       }
     }
     requestAnimationFrame(drawMk7VizFx);
@@ -3423,9 +3515,10 @@
       return;
     }
     if (localStorage.getItem("jarvisGmailAuto") === "1") {
+      let tries = 0;
       const attempt = () => {
         if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
-          setTimeout(attempt, 800);
+          if (++tries < 15) setTimeout(attempt, 800);
           return;
         }
         try {
@@ -3447,7 +3540,6 @@
       setTimeout(attempt, 1200);
     }
   }
-  // Enhance existing btnConectar.onclick to persist token
   btnConectar.onclick = () => {
     if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
       hablar("El módulo de Google aún se está cargando. Inténtelo en un momento, señor.");
@@ -3469,12 +3561,16 @@
   };
   tryRestoreOrSilentGmail();
 
-  // 9. Spotify OAuth PKCE Integration
+  // 9. Spotify OAuth PKCE Integration (fixed .open class, Redirect URI copy, refresh token, web fallback)
   const btnSpotify = document.getElementById("btnSpotify");
   const badgeSpotify = document.getElementById("badgeSpotify");
   const spotifyStatus = document.getElementById("spotifyStatus");
   const spotifyModal = document.getElementById("spotifyModal");
+  const spRedirectUriEl = document.getElementById("spRedirectUri");
+  const spCopyUriBtn = document.getElementById("spCopyUriBtn");
   const spClientIdInput = document.getElementById("spClientIdInput");
+  const spModalMsg = document.getElementById("spModalMsg");
+  const spOpenWebBtn = document.getElementById("spOpenWebBtn");
   const spAuthBtn = document.getElementById("spAuthBtn");
   const spCloseBtn = document.getElementById("spCloseBtn");
   const spDisconnectBtn = document.getElementById("spDisconnectBtn");
@@ -3483,15 +3579,37 @@
   const spNext = document.getElementById("spNext");
 
   let spToken = localStorage.getItem("spAccessToken") || "";
+  let spTokenExp = Number(localStorage.getItem("spTokenExp") || "0");
   const SP_REDIRECT = window.location.origin + window.location.pathname;
   const SP_SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing";
 
-  function updateSpotifyUI() {
+  if (spRedirectUriEl) spRedirectUriEl.value = SP_REDIRECT;
+
+  function setSpMsg(msg, color = "var(--muted)") {
+    if (!spModalMsg) return;
+    spModalMsg.textContent = msg;
+    spModalMsg.style.color = color;
+  }
+
+  function openSpotifyModal(msg = "", color = "var(--muted)") {
+    if (spClientIdInput) spClientIdInput.value = localStorage.getItem("spClientId") || "";
+    if (spRedirectUriEl) spRedirectUriEl.value = SP_REDIRECT;
+    if (msg) setSpMsg(msg, color);
+    else if (!spToken) setSpMsg("Pega tu Client ID y asegúrate de añadir la Redirect URI de arriba.", "var(--muted)");
+    else setSpMsg("Spotify está conectado y listo.", "var(--emerald)");
+    if (spotifyModal) spotifyModal.classList.add("open");
+  }
+
+  function closeSpotifyModal() {
+    if (spotifyModal) spotifyModal.classList.remove("open");
+  }
+
+  function updateSpotifyUI(label = "") {
     const ok = Boolean(spToken);
     if (badgeSpotify) badgeSpotify.textContent = ok ? "ON" : "OFF";
     if (btnSpotify) btnSpotify.classList.toggle("is-on", ok);
     if (spotifyStatus) {
-      spotifyStatus.textContent = ok ? "Spotify: conectado" : "Spotify: sin conectar";
+      spotifyStatus.textContent = label || (ok ? "Spotify: conectado" : "Spotify: sin conectar");
       spotifyStatus.style.color = ok ? "var(--emerald)" : "var(--muted)";
     }
   }
@@ -3501,34 +3619,90 @@
     return btoa(String.fromCharCode(...new Uint8Array(bytes)))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
+
+  function saveSpotifyTokens(data) {
+    if (data.access_token) {
+      spToken = data.access_token;
+      spTokenExp = Date.now() + ((data.expires_in || 3600) - 60) * 1000;
+      localStorage.setItem("spAccessToken", spToken);
+      localStorage.setItem("spTokenExp", String(spTokenExp));
+    }
+    if (data.refresh_token) {
+      localStorage.setItem("spRefreshToken", data.refresh_token);
+    }
+  }
+
+  async function refreshSpotifyToken() {
+    const refresh = localStorage.getItem("spRefreshToken");
+    const cid = localStorage.getItem("spClientId");
+    if (!refresh || !cid) return false;
+    try {
+      const res = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: refresh,
+          client_id: cid
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.access_token) {
+        saveSpotifyTokens(data);
+        updateSpotifyUI();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   async function startSpotifyAuth() {
-    const cid = (spClientIdInput.value || "").trim();
-    if (!cid) {
-      hablar("Introduzca primero su Spotify Client ID, señor.");
+    const cid = (spClientIdInput ? spClientIdInput.value : "").trim();
+    if (!cid || cid.length < 16) {
+      setSpMsg("Introduzca un Spotify Client ID válido (de developer.spotify.com/dashboard).", "var(--rose)");
+      hablar("Introduzca primero un Spotify Client ID válido, señor.");
       return;
     }
     localStorage.setItem("spClientId", cid);
-    const verifier = b64UrlBytes(crypto.getRandomValues(new Uint8Array(48)));
-    localStorage.setItem("spVerifier", verifier);
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-    const challenge = b64UrlBytes(digest);
-    const url = new URL("https://accounts.spotify.com/authorize");
-    url.search = new URLSearchParams({
-      response_type: "code",
-      client_id: cid,
-      scope: SP_SCOPES,
-      redirect_uri: SP_REDIRECT,
-      code_challenge_method: "S256",
-      code_challenge: challenge
-    }).toString();
-    window.location.href = url.toString();
+    setSpMsg("Redirigiendo a Spotify para autorizar...", "var(--cyan-hi)");
+    try {
+      const verifier = b64UrlBytes(crypto.getRandomValues(new Uint8Array(48)));
+      localStorage.setItem("spVerifier", verifier);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      const challenge = b64UrlBytes(digest);
+      const url = new URL("https://accounts.spotify.com/authorize");
+      url.search = new URLSearchParams({
+        response_type: "code",
+        client_id: cid,
+        scope: SP_SCOPES,
+        redirect_uri: SP_REDIRECT,
+        code_challenge_method: "S256",
+        code_challenge: challenge
+      }).toString();
+      window.location.href = url.toString();
+    } catch (err) {
+      setSpMsg("Error preparando OAuth PKCE: " + err.message, "var(--rose)");
+    }
   }
+
   async function handleSpotifyCallback() {
     const params = new URLSearchParams(window.location.search);
+    const errParam = params.get("error");
+    if (errParam) {
+      window.history.replaceState({}, document.title, SP_REDIRECT);
+      registrar("SPOTIFY", "Spotify rechazó la conexión: " + errParam, "error");
+      openSpotifyModal("Spotify rechazó la autorización: " + errParam + ". Revisa la Redirect URI.", "var(--rose)");
+      return;
+    }
     const code = params.get("code");
     const cid = localStorage.getItem("spClientId");
     const verifier = localStorage.getItem("spVerifier");
-    if (!code || !cid || !verifier) return;
+    if (!code || !cid || !verifier) {
+      if (localStorage.getItem("spRefreshToken") && (!spToken || Date.now() >= spTokenExp)) {
+        await refreshSpotifyToken();
+      }
+      return;
+    }
     try {
       const res = await fetch("https://accounts.spotify.com/api/token", {
         method: "POST",
@@ -3542,88 +3716,237 @@
         })
       });
       const data = await res.json();
-      if (data.access_token) {
-        spToken = data.access_token;
-        localStorage.setItem("spAccessToken", spToken);
-        if (data.refresh_token) localStorage.setItem("spRefreshToken", data.refresh_token);
+      window.history.replaceState({}, document.title, SP_REDIRECT);
+      if (res.ok && data.access_token) {
+        saveSpotifyTokens(data);
+        localStorage.removeItem("spVerifier");
         updateSpotifyUI();
         registrar("SPOTIFY", "Spotify conectado correctamente, señor.", "system");
-        window.history.replaceState({}, document.title, SP_REDIRECT);
+        emitirTono("ok");
+        fetchSpotifyNowPlaying();
+      } else {
+        const msg = data.error_description || data.error || ("HTTP " + res.status);
+        registrar("SPOTIFY", "Error conectando Spotify: " + msg, "error");
+        openSpotifyModal("Error al obtener token: " + msg, "var(--rose)");
       }
-    } catch (_) {}
+    } catch (err) {
+      registrar("SPOTIFY", "Fallo de red al conectar Spotify.", "error");
+      openSpotifyModal("Fallo de red al conectar Spotify: " + err.message, "var(--rose)");
+    }
   }
   handleSpotifyCallback();
 
-  async function spotifyApi(endpoint, method = "POST") {
+  async function spotifyApi(endpoint, method = "POST", body = null, retried = false) {
     if (!spToken) {
-      if (spotifyModal) spotifyModal.classList.add("is-open");
-      leerEnVoz("Spotify no está conectado aún, señor. Introduzca su Client ID.", { autor: "SPOTIFY", clase: "alert" });
+      openSpotifyModal("Conecta Spotify primero para controlar la reproducción remota.", "var(--amber)");
+      leerEnVoz("Spotify no está conectado aún, señor. Introduzca su Client ID o abra Spotify Web.", { autor: "SPOTIFY", clase: "alert" });
       return null;
     }
-    const r = await fetch("https://api.spotify.com/v1/me/player/" + endpoint, {
-      method,
-      headers: { Authorization: "Bearer " + spToken }
-    });
-    if (r.status === 401) {
+    if (spTokenExp && Date.now() >= spTokenExp && !retried) {
+      await refreshSpotifyToken();
+    }
+    const headers = { Authorization: "Bearer " + spToken };
+    const opts = { method, headers };
+    if (body) {
+      headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    const url = endpoint.startsWith("http") ? endpoint : "https://api.spotify.com/v1/" + endpoint;
+    const r = await fetch(url, opts);
+    if (r.status === 401 && !retried) {
+      const ok = await refreshSpotifyToken();
+      if (ok) return spotifyApi(endpoint, method, body, true);
       spToken = "";
       localStorage.removeItem("spAccessToken");
+      localStorage.removeItem("spTokenExp");
       updateSpotifyUI();
+      openSpotifyModal("Tu sesión de Spotify ha expirado. Vuelve a conectar.", "var(--rose)");
       leerEnVoz("La sesión de Spotify ha expirado, señor.", { autor: "SPOTIFY", clase: "error" });
       return null;
+    }
+    if (r.status === 403) {
+      leerEnVoz("Spotify requiere una cuenta Premium para controlar la reproducción desde el navegador, señor.", { autor: "SPOTIFY", clase: "alert" });
+      return r;
+    }
+    if (r.status === 404) {
+      leerEnVoz("No detecto ningún dispositivo Spotify activo. Abra la app de Spotify en su móvil o PC primero, señor.", { autor: "SPOTIFY", clase: "alert" });
+      return r;
     }
     return r;
   }
 
-  if (btnSpotify) btnSpotify.onclick = () => {
-    if (spClientIdInput) spClientIdInput.value = localStorage.getItem("spClientId") || "";
-    if (spotifyModal) spotifyModal.classList.add("is-open");
+  async function fetchSpotifyNowPlaying() {
+    if (!spToken) return;
+    try {
+      const r = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
+        headers: { Authorization: "Bearer " + spToken }
+      });
+      if (r.status === 200) {
+        const d = await r.json();
+        if (d && d.item && d.item.name) {
+          const artist = (d.item.artists && d.item.artists[0]) ? d.item.artists[0].name : "";
+          updateSpotifyUI(`${d.is_playing ? "▶" : "⏸"} ${d.item.name}${artist ? " · " + artist : ""}`);
+          return;
+        }
+      }
+      if (spToken) updateSpotifyUI("Spotify: conectado");
+    } catch (_) {}
+  }
+  if (spToken) {
+    fetchSpotifyNowPlaying();
+    setInterval(fetchSpotifyNowPlaying, 15000);
+  }
+
+  async function playSpotifyQuery(query) {
+    const clean = (query || "").trim();
+    if (!clean) {
+      if (!spToken) {
+        abrirPestana("https://open.spotify.com/", "Spotify Web");
+        leerEnVoz("Abriendo Spotify Web, señor.", { autor: "SPOTIFY", clase: "jarvis" });
+      } else {
+        await spotifyApi("me/player/play", "PUT");
+        leerEnVoz("Reproduciendo música, señor.", { autor: "SPOTIFY", clase: "jarvis" });
+      }
+      return;
+    }
+    if (!spToken) {
+      abrirPestana("https://open.spotify.com/search/" + encodeURIComponent(clean), "Spotify: " + clean);
+      leerEnVoz(`Abriendo búsqueda de ${clean} en Spotify Web, señor.`, { autor: "SPOTIFY", clase: "jarvis" });
+      return;
+    }
+    const r = await spotifyApi("search?type=track&limit=1&q=" + encodeURIComponent(clean), "GET");
+    if (!r || !r.ok) return;
+    const d = await r.json().catch(() => ({}));
+    const track = d.tracks && d.tracks.items && d.tracks.items[0];
+    if (!track) {
+      abrirPestana("https://open.spotify.com/search/" + encodeURIComponent(clean), "Spotify: " + clean);
+      leerEnVoz(`No encontré la pista exacta, abriendo búsqueda de ${clean} en Spotify.`, { autor: "SPOTIFY", clase: "alert" });
+      return;
+    }
+    const playRes = await spotifyApi("me/player/play", "PUT", { uris: [track.uri] });
+    if (playRes && (playRes.status === 204 || playRes.ok)) {
+      leerEnVoz(`Reproduciendo ${track.name} de ${track.artists[0]?.name || "Spotify"}, señor.`, { autor: "SPOTIFY", clase: "jarvis" });
+      setTimeout(fetchSpotifyNowPlaying, 800);
+    }
+  }
+
+  if (btnSpotify) btnSpotify.onclick = () => openSpotifyModal();
+  if (spCloseBtn) spCloseBtn.onclick = closeSpotifyModal;
+  if (spotifyModal) spotifyModal.onclick = e => { if (e.target === spotifyModal) closeSpotifyModal(); };
+  if (spCopyUriBtn) spCopyUriBtn.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(SP_REDIRECT);
+      setSpMsg("Redirect URI copiada al portapapeles.", "var(--emerald)");
+      emitirTono("ok");
+    } catch (_) {
+      if (spRedirectUriEl) spRedirectUriEl.select();
+      setSpMsg("Selecciona y copia la URL manualmente.", "var(--amber)");
+    }
   };
-  if (spCloseBtn) spCloseBtn.onclick = () => spotifyModal && spotifyModal.classList.remove("is-open");
+  if (spOpenWebBtn) spOpenWebBtn.onclick = () => {
+    abrirPestana("https://open.spotify.com/", "Spotify Web");
+    closeSpotifyModal();
+  };
   if (spAuthBtn) spAuthBtn.onclick = startSpotifyAuth;
   if (spDisconnectBtn) spDisconnectBtn.onclick = () => {
     spToken = "";
+    spTokenExp = 0;
     localStorage.removeItem("spAccessToken");
+    localStorage.removeItem("spTokenExp");
     localStorage.removeItem("spRefreshToken");
     updateSpotifyUI();
-    if (spotifyModal) spotifyModal.classList.remove("is-open");
+    closeSpotifyModal();
     emitirTono("ok");
+    registrar("SPOTIFY", "Spotify desconectado.", "system");
   };
-  if (spPrev) spPrev.onclick = () => spotifyApi("previous", "POST");
-  if (spNext) spNext.onclick = () => spotifyApi("next", "POST");
+  if (spPrev) spPrev.onclick = () => { spotifyApi("me/player/previous", "POST"); setTimeout(fetchSpotifyNowPlaying, 700); };
+  if (spNext) spNext.onclick = () => { spotifyApi("me/player/next", "POST"); setTimeout(fetchSpotifyNowPlaying, 700); };
   if (spPlay) spPlay.onclick = async () => {
-    const r = await spotifyApi("", "GET");
+    if (!spToken) { openSpotifyModal(); return; }
+    const r = await spotifyApi("me/player", "GET");
     if (!r) return;
-    if (r.status === 204) { await spotifyApi("play", "PUT"); return; }
+    if (r.status === 204) { await spotifyApi("me/player/play", "PUT"); setTimeout(fetchSpotifyNowPlaying, 700); return; }
     const d = await r.json().catch(() => ({}));
-    await spotifyApi(d.is_playing ? "pause" : "play", "PUT");
+    await spotifyApi(d.is_playing ? "me/player/pause" : "me/player/play", "PUT");
+    setTimeout(fetchSpotifyNowPlaying, 700);
   };
 
-  // 10. Activate ALL functions ON
+  // 10. Activate ALL functions ON (uses real state vars!)
   const btnAllOn = document.getElementById("btnAllOn");
-  function activarTodoEnOn() {
+  async function activarTodoEnOn() {
     triggerScanBeam();
     setPaneles({ leftHidden: false, rightHidden: false });
-    if (typeof sfx !== "undefined" && !sfx && document.getElementById("btnSfx")) {
-      document.getElementById("btnSfx").click();
+
+    const activados = [];
+    const pendientes = [];
+
+    // Sonidos HUD
+    if (!sfxActivo) {
+      sfxActivo = true;
+      btnSfx.setAttribute("aria-pressed", "true");
+      btnSfx.classList.add("is-on");
+      badgeSfx.textContent = "ON";
     }
-    if (document.getElementById("btnWake") && !document.getElementById("btnWake").classList.contains("is-on")) {
-      document.getElementById("btnWake").click();
-    }
-    if (document.getElementById("btnManosLibres") && !document.getElementById("btnManosLibres").classList.contains("is-on")) {
-      document.getElementById("btnManosLibres").click();
-    }
-    if (document.getElementById("btnPalmadas") && !document.getElementById("btnPalmadas").classList.contains("is-on")) {
-      document.getElementById("btnPalmadas").click();
-    }
+    activados.push("Sonidos HUD");
+
+    // Visualizador Plasma
     if (vizMode !== "plasma") {
       vizMode = "plasma";
       localStorage.setItem("jarvisVizMode", "plasma");
       syncVizBtn();
     }
-    emitirTono("ok");
-    leerEnVoz("Todas las funciones activadas en ON, señor. Sistemas al máximo rendimiento.", { autor: "JARVIS", clase: "jarvis" });
+    activados.push("Visualizador Plasma");
+
+    // Oye Jarvis (wake word)
+    if (!wakeActivo) setWakeWord(true);
+    if (wakeActivo) activados.push("Oye Jarvis");
+    else pendientes.push("Oye Jarvis");
+
+    // Manos libres
+    if (!manosLibres) setManosLibres(true);
+    if (manosLibres) activados.push("Manos libres");
+
+    // Doble palmada
+    if (!palmadasActivas && btnPalmadas && typeof btnPalmadas.onclick === "function") {
+      try { await btnPalmadas.onclick(); } catch (_) {}
+    }
+    if (palmadasActivas) activados.push("Doble palmada");
+    else pendientes.push("Doble palmada (permiso de micrófono)");
+
+    // Reintentar Gmail/Spotify silenciosamente
+    if (!gmailToken) tryRestoreOrSilentGmail();
+    if (!spToken && localStorage.getItem("spRefreshToken")) {
+      refreshSpotifyToken().catch(() => {});
+    }
+
+    if (btnAllOn) {
+      btnAllOn.classList.add("is-on");
+      btnAllOn.setAttribute("aria-pressed", "true");
+    }
+    updateTelemetry();
+    emitirTono("wake");
+
+    const resumen = pendientes.length
+      ? `Sistemas activados: ${activados.join(", ")}. Pendiente: ${pendientes.join(", ")}.`
+      : `Todas las funciones activadas en ON, señor: ${activados.join(", ")}. Sistemas al máximo rendimiento.`;
+    leerEnVoz(resumen, { autor: "JARVIS", clase: "jarvis" });
   }
   if (btnAllOn) btnAllOn.onclick = activarTodoEnOn;
+
+  function desactivarTodoEnOff() {
+    if (wakeActivo) setWakeWord(false);
+    if (manosLibres) setManosLibres(false);
+    if (palmadasActivas && btnPalmadas && typeof btnPalmadas.onclick === "function") {
+      btnPalmadas.onclick();
+    }
+    if (btnAllOn) {
+      btnAllOn.classList.remove("is-on");
+      btnAllOn.setAttribute("aria-pressed", "false");
+    }
+    playHudClick(true);
+    updateTelemetry();
+    leerEnVoz("Funciones en segundo plano desactivadas, señor.", { autor: "JARVIS", clase: "system", permitirManosLibres: false });
+  }
 
   // 11. Full Diagnostics & "Buenos días, Jarvis"
   async function runDiagnostics(goodMorning = false) {
@@ -3631,95 +3954,136 @@
     const hora = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     const climaTxt = (document.getElementById("climaTopText")?.textContent || "sin consultar");
     const batTxt = lastBatteryPct !== null ? `Batería al ${lastBatteryPct} por ciento.` : "";
-    const remCount = Array.isArray(recordatorios) ? recordatorios.length : 0;
+    const remCount = Array.isArray(recordatorios) ? recordatorios.filter(r => !r.disparado).length : 0;
     const gmTxt = gmailToken ? "Gmail conectado." : "Gmail desconectado.";
     const spTxt = spToken ? "Spotify conectado." : "Spotify desconectado.";
     const prefix = goodMorning ? `Buenos días, señor. Son las ${hora}. ` : `Diagnóstico completo. Son las ${hora}. `;
-    const msg = `${prefix}${climaTxt}. ${batTxt} Tiene ${remCount} recordatorio${remCount === 1 ? "" : "s"}. ${gmTxt} ${spTxt}`;
+    const msg = `${prefix}${climaTxt}. ${batTxt} Tiene ${remCount} recordatorio${remCount === 1 ? "" : "s"} pendiente${remCount === 1 ? "" : "s"}. ${gmTxt} ${spTxt} Escucha activa en ${wakeActivo ? "ON" : "OFF"}, manos libres en ${manosLibres ? "ON" : "OFF"}.`;
     leerEnVoz(msg, { autor: "DIAGNÓSTICO", clase: "jarvis" });
     if (goodMorning && gmailToken && typeof leerCorreos === "function") {
-      setTimeout(() => leerCorreos().catch(() => {}), 4500);
+      setTimeout(() => leerCorreos().catch(() => {}), 5500);
     }
   }
 
-  // 12. Voice Command Router Hook (wraps existing procesar without changing it)
-  if (typeof procesar === "function") {
-    const _origProcesar = procesar;
-    procesar = async function(textoRaw) {
-      const q = (textoRaw || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // 12. Voice Command Router Hook (wraps the REAL function: preguntar!)
+  if (typeof preguntar === "function") {
+    const _origPreguntar = preguntar;
+    preguntar = async function(preguntaCruda) {
+      const pregunta = (preguntaCruda || "").trim();
+      if (!pregunta) return;
+      const q = pregunta.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-      if (/activa(r)?\s+todas?\s+(las\s+)?funciones|todo\s+en\s+on|todo\s+encendido|enciende\s+todo|activar\s+todo/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
-        activarTodoEnOn();
+      const handledLog = () => {
+        limpiarFallback();
+        registrar("USTED", pregunta, "user");
+      };
+
+      if (/\b(activa(r)?\s+todas?\s+(las\s+)?funciones|todo\s+en\s+on|todo\s+encendido|enciende\s+todo|activar\s+todo|pon(er)?\s+todo\s+en\s+on)\b/.test(q)) {
+        handledLog();
+        await activarTodoEnOn();
         return;
       }
-      if (/fiesta\s+en\s+casa|alerta\s+roja|modo\s+combate|protocolo\s+rojo/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\b(desactiva(r)?\s+todas?\s+(las\s+)?funciones|todo\s+en\s+off|apaga\s+todo|apagar\s+todo)\b/.test(q)) {
+        handledLog();
+        desactivarTodoEnOff();
+        return;
+      }
+      if (/\b(fiesta\s+en\s+casa|alerta\s+roja|modo\s+combate|protocolo\s+rojo)\b/.test(q)) {
+        handledLog();
         setProtocol("red", true);
         return;
       }
-      if (/modo\s+sigilo|mark\s*ii|protocolo\s+sigilo/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\b(modo\s+sigilo|mark\s*ii|protocolo\s+sigilo)\b/.test(q)) {
+        handledLog();
         setProtocol("stealth", true);
         return;
       }
-      if (/modo\s+normal|azul\s+stark|protocolo\s+normal/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\b(modo\s+normal|azul\s+stark|protocolo\s+normal)\b/.test(q)) {
+        handledLog();
         setProtocol("blue", true);
         return;
       }
-      if (/diagnostico\s+completo|estado\s+del\s+traje/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\b(diagnostico\s+completo|estado\s+del\s+traje|diagnostico)\b/.test(q)) {
+        handledLog();
         await runDiagnostics(false);
         return;
       }
-      if (/buenos\s+dias(\s+jarvis)?/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\bbuenos\s+dias(\s+jarvis)?\b/.test(q)) {
+        handledLog();
         await runDiagnostics(true);
         return;
       }
-      if (/iniciar\s+sistemas|arranque\s+mark|encendido/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\b(iniciar\s+sistemas|arranque\s+mark|secuencia\s+de\s+encendido|encendido)\b/.test(q)) {
+        handledLog();
         runBootSequence();
         return;
       }
-      if (/salir\s+de\s+pantalla\s+completa/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\bsalir\s+de\s+pantalla\s+completa\b/.test(q)) {
+        handledLog();
         toggleFullscreen(false);
         leerEnVoz(confirmarStark(), { autor: "HUD", clase: "jarvis" });
         return;
       }
-      if (/pantalla\s+completa/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
+      if (/\bpantalla\s+completa\b/.test(q)) {
+        handledLog();
         toggleFullscreen(true);
         leerEnVoz(confirmarStark(), { autor: "HUD", clase: "jarvis" });
         return;
       }
-      if (/siguiente\s+(cancion|pista|tema)|salta(r)?\s+cancion/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
-        await spotifyApi("next", "POST");
+      if (/\b(siguiente\s+(cancion|pista|tema)|salta(r)?\s+cancion|pasa\s+de\s+cancion)\b/.test(q)) {
+        handledLog();
+        await spotifyApi("me/player/next", "POST");
         leerEnVoz(confirmarStark(), { autor: "SPOTIFY", clase: "jarvis" });
+        setTimeout(fetchSpotifyNowPlaying, 700);
         return;
       }
-      if (/cancion\s+anterior|pista\s+anterior/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
-        await spotifyApi("previous", "POST");
+      if (/\b(cancion\s+anterior|pista\s+anterior|vuelve\s+a\s+la\s+anterior)\b/.test(q)) {
+        handledLog();
+        await spotifyApi("me/player/previous", "POST");
         leerEnVoz(confirmarStark(), { autor: "SPOTIFY", clase: "jarvis" });
+        setTimeout(fetchSpotifyNowPlaying, 700);
         return;
       }
-      if (/pausa(\s+la\s+musica|\s+spotify)?|deten\s+la\s+musica/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
-        await spotifyApi("pause", "PUT");
+      if (/\b(pausa(\s+la\s+musica|\s+spotify)?|deten\s+la\s+musica|para\s+la\s+musica)\b/.test(q)) {
+        handledLog();
+        await spotifyApi("me/player/pause", "PUT");
         leerEnVoz("Música en pausa, señor.", { autor: "SPOTIFY", clase: "jarvis" });
+        setTimeout(fetchSpotifyNowPlaying, 700);
         return;
       }
-      if (/pon\s+(la\s+)?musica|reanuda(\s+la\s+musica|\s+spotify)?|play\s+spotify/.test(q)) {
-        registrar("TÚ", textoRaw, "user");
-        await spotifyApi("play", "PUT");
-        leerEnVoz("Reproduciendo música, señor.", { autor: "SPOTIFY", clase: "jarvis" });
+      const matchPlay = q.match(/\b(?:pon|reproduce|escuchar)\s+(.+?)\s+en\s+spotify\b/);
+      if (matchPlay) {
+        handledLog();
+        await playSpotifyQuery(matchPlay[1]);
         return;
       }
-      return _origProcesar(textoRaw);
+      if (/\b(pon\s+(la\s+)?musica|reanuda(\s+la\s+musica|\s+spotify)?|play\s+spotify|conecta\s+spotify)\b/.test(q)) {
+        handledLog();
+        if (/conecta\s+spotify/.test(q)) {
+          openSpotifyModal();
+          leerEnVoz("Abriendo el panel de conexión de Spotify, señor.", { autor: "SPOTIFY", clase: "jarvis" });
+        } else {
+          await playSpotifyQuery("");
+        }
+        return;
+      }
+      if (/\b(modo\s+plasma|visualizador\s+plasma)\b/.test(q)) {
+        handledLog();
+        vizMode = "plasma";
+        localStorage.setItem("jarvisVizMode", "plasma");
+        syncVizBtn();
+        leerEnVoz(confirmarStark(), { autor: "HUD", clase: "jarvis" });
+        return;
+      }
+      if (/\b(modo\s+barras|visualizador\s+barras)\b/.test(q)) {
+        handledLog();
+        vizMode = "bars";
+        localStorage.setItem("jarvisVizMode", "bars");
+        syncVizBtn();
+        leerEnVoz(confirmarStark(), { autor: "HUD", clase: "jarvis" });
+        return;
+      }
+      return _origPreguntar(pregunta);
     };
   }
 })();
