@@ -230,6 +230,22 @@
     align-items: stretch;
   }
 
+  body.hide-left .stage {
+    grid-template-columns: minmax(340px, 1fr) 350px;
+  }
+  body.hide-right .stage {
+    grid-template-columns: 300px minmax(340px, 1fr);
+  }
+  body.hide-left.hide-right .stage {
+    grid-template-columns: 1fr;
+  }
+  body.hide-left #panelLeft {
+    display: none;
+  }
+  body.hide-right #panelRight {
+    display: none;
+  }
+
   .panel {
     position: relative;
     display: flex;
@@ -281,6 +297,30 @@
     letter-spacing: 0.2em;
     color: var(--cyan-hi);
     text-transform: uppercase;
+  }
+
+  .panel-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-hide-btn {
+    border: 1px solid var(--line);
+    background: rgba(56, 189, 248, 0.06);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    padding: 4px 7px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .panel-hide-btn:hover {
+    border-color: var(--line-bright);
+    color: var(--ice);
+    background: rgba(56, 189, 248, 0.16);
   }
 
   .panel-body {
@@ -503,6 +543,11 @@
     align-items: center;
     justify-content: center;
     user-select: none;
+    transition: width 0.28s ease;
+  }
+
+  body.hide-left.hide-right .reactor-wrap {
+    width: min(450px, 86vw);
   }
 
   #viz {
@@ -701,6 +746,27 @@
 
   .chip-action.danger:hover {
     background: rgba(251, 113, 133, 0.16);
+  }
+
+  .chip-action.toggle-panel {
+    border-color: rgba(56, 189, 248, 0.5);
+    color: var(--cyan-hi);
+  }
+
+  .chip-action.toggle-panel.is-off {
+    border-color: rgba(122, 162, 196, 0.25);
+    background: rgba(2, 10, 22, 0.45);
+    color: var(--muted);
+  }
+
+  .chip-action.toggle-panel.is-focus {
+    border-color: rgba(52, 211, 153, 0.72);
+    background: rgba(52, 211, 153, 0.14);
+    color: #d1fae5;
+  }
+
+  .view-row {
+    margin-top: -8px;
   }
 
   /* ---------- RIGHT PANEL: CONVERSATION LOG ---------- */
@@ -909,6 +975,11 @@
     .stage {
       grid-template-columns: 1fr 1fr;
     }
+    body.hide-left .stage,
+    body.hide-right .stage,
+    body.hide-left.hide-right .stage {
+      grid-template-columns: 1fr;
+    }
     .reactor-stage {
       grid-column: 1 / -1;
       order: -1;
@@ -967,10 +1038,13 @@
     <!-- MAIN HUD STAGE -->
     <main class="stage">
       <!-- LEFT PANEL: MODULES & REMINDERS -->
-      <section class="panel" aria-label="Sistemas y recordatorios">
+      <section class="panel" id="panelLeft" aria-label="Sistemas y recordatorios">
         <div class="panel-header">
           <h2 class="panel-title">Sistemas</h2>
-          <span id="authBadge" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">GMAIL: OFF</span>
+          <div class="panel-header-actions">
+            <span id="authBadge" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">GMAIL: OFF</span>
+            <button type="button" class="panel-hide-btn" id="btnHideLeft" title="Ocultar Sistemas" aria-label="Ocultar panel de Sistemas">⟨</button>
+          </div>
         </div>
         <div class="panel-body">
           <div class="control-grid">
@@ -1069,13 +1143,21 @@
           <button type="button" class="chip-action" data-cmd="Lee mis correos">Correos</button>
           <button type="button" class="chip-action danger" id="btnStop">Silenciar</button>
         </div>
+        <div class="reactor-actions view-row">
+          <button type="button" class="chip-action toggle-panel" id="btnToggleLeft" aria-pressed="true" title="Mostrar u ocultar panel de Sistemas">Sistemas</button>
+          <button type="button" class="chip-action toggle-panel" id="btnToggleRight" aria-pressed="true" title="Mostrar u ocultar panel de Registro">Registro</button>
+          <button type="button" class="chip-action toggle-panel" id="btnFocusMode" aria-pressed="false" title="Ocultar o mostrar ambos paneles">Solo reactor</button>
+        </div>
       </section>
 
       <!-- RIGHT PANEL: CONVERSATION LOG -->
-      <section class="panel" aria-label="Historial de conversación">
+      <section class="panel" id="panelRight" aria-label="Historial de conversación">
         <div class="panel-header">
           <h2 class="panel-title">Registro</h2>
-          <button type="button" class="hud-btn small" id="btnClearLog">Limpiar</button>
+          <div class="panel-header-actions">
+            <button type="button" class="hud-btn small" id="btnClearLog">Limpiar</button>
+            <button type="button" class="panel-hide-btn" id="btnHideRight" title="Ocultar Registro" aria-label="Ocultar panel de Registro">⟩</button>
+          </div>
         </div>
         <div class="panel-body">
           <div class="log-list" id="logList" role="log" aria-live="polite"></div>
@@ -1123,6 +1205,11 @@
   const cmdForm = document.getElementById("cmdForm");
   const cmdInput = document.getElementById("cmdInput");
   const btnClearLog = document.getElementById("btnClearLog");
+  const btnToggleLeft = document.getElementById("btnToggleLeft");
+  const btnToggleRight = document.getElementById("btnToggleRight");
+  const btnFocusMode = document.getElementById("btnFocusMode");
+  const btnHideLeft = document.getElementById("btnHideLeft");
+  const btnHideRight = document.getElementById("btnHideRight");
   const btnStop = document.getElementById("btnStop");
   const btnWake = document.getElementById("btnWake");
   const badgeWake = document.getElementById("badgeWake");
@@ -2085,6 +2172,36 @@
       hablar("Registro de conversación limpiado, señor.");
       return true;
     }
+    if (/\b(oculta|ocultar|esconde|esconder|cierra|cerrar)\b.*\b(todo|paneles)\b|\b(solo reactor|modo enfoque|modo cine)\b/.test(f)) {
+      setPaneles({ leftHidden: true, rightHidden: true });
+      hablar("Modo solo reactor activado, señor.");
+      return true;
+    }
+    if (/\b(muestra|mostrar|enseña|enseñar|abre|abrir)\b.*\b(todo|paneles)\b|\bmodo normal\b/.test(f)) {
+      setPaneles({ leftHidden: false, rightHidden: false });
+      hablar("Mostrando todos los paneles, señor.");
+      return true;
+    }
+    if (/\b(oculta|ocultar|esconde|esconder|cierra|cerrar)\b.*\b(registro|historial|chat|conversación|conversacion)\b/.test(f)) {
+      setPaneles({ rightHidden: true });
+      hablar("Registro ocultado, señor.");
+      return true;
+    }
+    if (/\b(muestra|mostrar|enseña|enseñar|abre|abrir)\b.*\b(registro|historial|chat|conversación|conversacion)\b/.test(f)) {
+      setPaneles({ rightHidden: false });
+      hablar("Mostrando el registro, señor.");
+      return true;
+    }
+    if (/\b(oculta|ocultar|esconde|esconder|cierra|cerrar)\b.*\b(sistemas?|funciones|menú|menu|controles|panel izquierdo|recordatorios)\b/.test(f)) {
+      setPaneles({ leftHidden: true });
+      hablar("Panel de sistemas ocultado, señor.");
+      return true;
+    }
+    if (/\b(muestra|mostrar|enseña|enseñar|abre|abrir)\b.*\b(sistemas?|funciones|menú|menu|controles|panel izquierdo|recordatorios)\b/.test(f)) {
+      setPaneles({ leftHidden: false });
+      hablar("Mostrando el panel de sistemas, señor.");
+      return true;
+    }
     return false;
   }
 
@@ -2614,6 +2731,66 @@
     renderRecordatorios();
     registrar("SISTEMA", "Recordatorios eliminados.", "system");
   };
+
+  // ===================== PANEL VISIBILITY / FOCUS MODE =====================
+  const LAYOUT_KEY = "jarvis_hud_layout_v1";
+  let layout = { leftHidden: false, rightHidden: false };
+  try {
+    const savedLayout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null");
+    if (savedLayout && typeof savedLayout === "object") {
+      layout.leftHidden = Boolean(savedLayout.leftHidden);
+      layout.rightHidden = Boolean(savedLayout.rightHidden);
+    }
+  } catch (_) {}
+
+  function aplicarLayout() {
+    document.body.classList.toggle("hide-left", layout.leftHidden);
+    document.body.classList.toggle("hide-right", layout.rightHidden);
+
+    btnToggleLeft.setAttribute("aria-pressed", String(!layout.leftHidden));
+    btnToggleLeft.classList.toggle("is-off", layout.leftHidden);
+    btnToggleLeft.textContent = layout.leftHidden ? "+ Sistemas" : "Sistemas";
+
+    btnToggleRight.setAttribute("aria-pressed", String(!layout.rightHidden));
+    btnToggleRight.classList.toggle("is-off", layout.rightHidden);
+    btnToggleRight.textContent = layout.rightHidden ? "+ Registro" : "Registro";
+
+    const soloReactor = layout.leftHidden && layout.rightHidden;
+    btnFocusMode.setAttribute("aria-pressed", String(soloReactor));
+    btnFocusMode.classList.toggle("is-focus", soloReactor);
+    btnFocusMode.textContent = soloReactor ? "Ver todo" : "Solo reactor";
+  }
+
+  function setPaneles(parcial = {}) {
+    if (typeof parcial.leftHidden === "boolean") layout.leftHidden = parcial.leftHidden;
+    if (typeof parcial.rightHidden === "boolean") layout.rightHidden = parcial.rightHidden;
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (_) {}
+    aplicarLayout();
+  }
+
+  btnToggleLeft.onclick = () => {
+    emitirTono("ok");
+    setPaneles({ leftHidden: !layout.leftHidden });
+  };
+  btnHideLeft.onclick = () => {
+    emitirTono("ok");
+    setPaneles({ leftHidden: true });
+  };
+  btnToggleRight.onclick = () => {
+    emitirTono("ok");
+    setPaneles({ rightHidden: !layout.rightHidden });
+  };
+  btnHideRight.onclick = () => {
+    emitirTono("ok");
+    setPaneles({ rightHidden: true });
+  };
+  btnFocusMode.onclick = () => {
+    emitirTono("ok");
+    const solo = layout.leftHidden && layout.rightHidden;
+    setPaneles({ leftHidden: !solo, rightHidden: !solo });
+  };
+
+  aplicarLayout();
 
   btnClimaTop.onclick = () => consultarClima("", false);
 

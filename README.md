@@ -19,7 +19,7 @@ Asistente personal por voz en español inspirado en Iron Man, contenido en un ú
 
 | Categoría | Ejemplos |
 | --- | --- |
-| **Control** | `"Oye Jarvis"`, `"Activa manos libres"`, `"Para"` / `"Silencio"`, `"Limpia el historial"` |
+| **Control** | `"Oye Jarvis"`, `"Activa manos libres"`, `"Para"` / `"Silencio"`, `"Limpia el historial"`, `"Oculta el registro"`, `"Oculta los sistemas"`, `"Solo reactor"`, `"Muestra todo"` |
 | **Hora / Fecha / Clima** | `"¿Qué hora es?"`, `"¿Qué fecha es hoy?"`, `"¿Qué tiempo hace en Madrid?"` |
 | **Recordatorios** | `"Pon un temporizador de 5 minutos"`, `"Recuérdame a las 18:30 llamar a mamá"`, `"Recuerda comprar leche"`, `"Lee mis recordatorios"`, `"Borra el recordatorio 1"` |
 | **Gmail** | `"Lee mis correos"`, `"Responde al correo 1 diciendo gracias"` |
