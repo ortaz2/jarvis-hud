@@ -2019,15 +2019,6 @@
     texto.textContent = frase;
     registrar(autor, frase, clase);
     poner("HABLANDO...", "speaking");
-
-    hablarConNavegador(frase, miToken, autor, permitirManosLibres);
-        };
-        await audio.play();
-        return;
-      } catch (_) {
-        if (miToken !== hablaToken) return;
-      }
-    }
     hablarConNavegador(frase, miToken, autor, permitirManosLibres);
   }
 
