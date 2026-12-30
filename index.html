@@ -1676,7 +1676,7 @@
     </div>
   </div>
 
-<script src="https://js.puter.com/v2/"></script>
+
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 (() => {
@@ -1742,7 +1742,6 @@
   }];
 
   let modo = "standby"; // standby | listening | thinking | speaking | error | wake
-  let audioPuter = null;
   let manosLibres = false;
   let wakeActivo = false;
   let palmadasActivas = false;
@@ -1969,13 +1968,6 @@
     if ("speechSynthesis" in window) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
-    if (audioPuter) {
-      try {
-        audioPuter.onended = null;
-        audioPuter.pause();
-      } catch (_) {}
-      audioPuter = null;
-    }
   }
 
   function alTerminarDeHablar(miToken, permitirManosLibres = true) {
@@ -2028,19 +2020,7 @@
     registrar(autor, frase, clase);
     poner("HABLANDO...", "speaking");
 
-    const puedePuter = false && typeof puter !== "undefined" && puter.ai && puter.ai.txt2speech && puter.auth && puter.auth.isSignedIn && puter.auth.isSignedIn();
-    if (puedePuter) {
-      try {
-        const audio = await puter.ai.txt2speech(frase.slice(0, 2900), { voice: "Sergio", engine: "neural", language: "es-ES" });
-        if (miToken !== hablaToken) return;
-        audioPuter = audio;
-        audio.onended = () => {
-          audioPuter = null;
-          alTerminarDeHablar(miToken, permitirManosLibres);
-        };
-        audio.onerror = () => {
-          audioPuter = null;
-          hablarConNavegador(frase, miToken, autor, permitirManosLibres);
+    hablarConNavegador(frase, miToken, autor, permitirManosLibres);
         };
         await audio.play();
         return;
@@ -2873,41 +2853,32 @@
     if (ordenesTiempoYClima(pregunta)) return;
     if (ordenesSitios(pregunta)) return;
 
-    // 2. General conversation via Puter AI
-    if (typeof puter === "undefined" || !puter.ai || !puter.auth) {
-      poner("SIN IA EXTERNA", "error");
-      hablar("No pude cargar Puter para preguntas libres, pero mis órdenes locales funcionan perfectamente, señor.");
-      return;
-    }
-
-    if (!puter.auth.isSignedIn()) {
-      poner("LOGIN PUTER REQUERIDO", "standby");
-      texto.textContent = "Para conversación libre con IA, pulse el reactor e inicie sesión en Puter.";
-      try {
-        await puter.auth.signIn();
-      } catch (_) {
-        hablar("No se completó el inicio de sesión en Puter, señor.");
-        return;
-      }
-      if (!puter.auth.isSignedIn()) return;
-    }
-
+    // 2. General conversation via Gemini (the API key stays on the server)
+    const GEMINI_WORKER_URL = "PEGA_AQUI_LA_URL_DE_TU_WORKER";
     texto.textContent = "Procesando: " + pregunta;
     poner("PENSANDO...", "thinking");
     mensajes.push({ role: "user", content: pregunta });
-    // Keep conversation window reasonably compact
     if (mensajes.length > 25) mensajes.splice(1, 2);
 
     try {
-      const r = await puter.ai.chat(mensajes);
-      const respuesta = (r && r.message && r.message.content) ? String(r.message.content).trim() : "No obtuve respuesta, señor.";
+      if (!GEMINI_WORKER_URL.startsWith("https://")) {
+        throw new Error("Falta configurar la URL del servidor Gemini.");
+      }
+      const respuestaHttp = await fetch(GEMINI_WORKER_URL.replace(/\\/$/, "") + "/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: mensajes })
+      });
+      const datos = await respuestaHttp.json().catch(() => ({}));
+      if (!respuestaHttp.ok) throw new Error(datos.error || "HTTP " + respuestaHttp.status);
+      const respuesta = String(datos.reply || "").trim() || "No obtuve respuesta, señor.";
       mensajes.push({ role: "assistant", content: respuesta });
       hablar(respuesta);
-    } catch (_) {
+    } catch (error) {
       mensajes.pop();
       emitirTono("error");
       poner("ERROR IA", "error");
-      const err = "No he podido conectar con la IA. Revise la sesión de Puter o su saldo gratuito, señor.";
+      const err = "No he podido conectar con Gemini. " + (error.message || "Compruebe el servidor." );
       texto.textContent = err;
       registrar("ERROR", err, "error");
     }
